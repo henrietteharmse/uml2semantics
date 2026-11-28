@@ -78,7 +78,8 @@ def translate(input: InputParameters): TranslationResult =
       ClassCache.getClasses,
       AttributeCache.getAttributes,
       EnumerationCache.getEnumerations,
-      input.globalDisjointness)
+      input.globalDisjointness,
+      input.generateEnumerationValues)
     val writerDiagnostics = owlWriter.generateOWL
     diagnostics.addAll(writerDiagnostics)
     Option.when(!writerDiagnostics.exists(_.code == DiagnosticCode.OntologySaveFailed))(owlOntologyFile)

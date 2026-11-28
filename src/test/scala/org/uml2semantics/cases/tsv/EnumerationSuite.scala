@@ -242,3 +242,22 @@ class EnumerationSuite extends Uml2SemanticsSuite with EnumerationAssertions:
     val result = runCase("tsv/enumeration/shared-value-curie", examplePrefix)
     assertDiagnostics(result, Warning -> GlobalDisjointnessRelaxed)
   }
+
+  // --- Leaving enumeration values out of the ontology ----------------------------------------
+
+  test("--no-enumeration-values writes the class of an enumeration but none of its values, which are still read") {
+    val result = runCase("tsv/enumeration/no-enumeration-values", Seq("--no-enumeration-values"))
+    assertNoDiagnostics(result)
+    assertEnumerations(Enumeration("PaymentSchedule", values = Set(Value("Daily"), Value("Weekly"))))
+    assert(typeOfAttribute("paymentSchedule").exists(_.isInstanceOf[UMLEnumerationType]),
+      s"Expected an enumeration type, found ${typeOfAttribute("paymentSchedule")}")
+  }
+
+  test("--no-enumeration-values still leaves enumerations sharing a value out of global disjointness") {
+    val result = runCase("tsv/enumeration/no-enumeration-values-shared-value",
+      examplePrefix :+ "--no-enumeration-values")
+    assertDiagnostics(result, Warning -> GlobalDisjointnessRelaxed)
+    assertEnumerations(
+      Enumeration("PaymentSchedule", values = Set(Value("Weekly"), Value(curie = "ex:Other"))),
+      Enumeration("ContractType", values = Set(Value("Permanent"), Value(curie = "ex:Other"))))
+  }

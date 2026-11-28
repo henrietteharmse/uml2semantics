@@ -201,6 +201,11 @@ ObjectProperty: paymentSchedule
   classes, under the same `--no-global-disjointness` switch. Two enumerations given the same curie
   for a value share that individual, and declaring them disjoint would make the ontology
   inconsistent. Both are left out of the axiom, reported as `GlobalDisjointnessRelaxed`.
+- **Leaving the values out.** With `--no-enumeration-values` every enumeration is translated as an
+  enumeration without values is: a class and nothing more. An attribute typed by it still ranges
+  over that class, and the class still takes part in global disjointness, shared values included.
+  Reading is unchanged, so every rule and diagnostic above still applies. The switch is for models
+  where the one-of axioms make reasoning too slow.
 
 ## Reading enumerations from XMI
 

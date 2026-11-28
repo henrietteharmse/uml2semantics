@@ -1,0 +1,21 @@
+Prefix(:=<https://uml2semantics.com/test/ontology/>)
+Prefix(rdfs:=<http://www.w3.org/2000/01/rdf-schema#>)
+
+Ontology(<https://uml2semantics.com/test/ontology>
+
+  # The two enumerations share the value ex:Other. With --no-enumeration-values that individual is not
+  # written, but the enumerations share it all the same, so declaring their classes disjoint would
+  # still be wrong. Both are left out of the global disjointness axiom, as they are without the
+  # switch, and the classes keep theirs.
+  Declaration(Class(:Person))
+  AnnotationAssertion(rdfs:label :Person "Person")
+  AnnotationAssertion(rdfs:comment :Person "A human being.")
+  Declaration(Class(:Organisation))
+  AnnotationAssertion(rdfs:label :Organisation "Organisation")
+  AnnotationAssertion(rdfs:comment :Organisation "A body of people.")
+  Declaration(Class(:PaymentSchedule))
+  AnnotationAssertion(rdfs:label :PaymentSchedule "PaymentSchedule")
+  Declaration(Class(:ContractType))
+  AnnotationAssertion(rdfs:label :ContractType "ContractType")
+  DisjointClasses(:Person :Organisation)
+)
