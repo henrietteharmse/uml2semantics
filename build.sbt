@@ -1,4 +1,4 @@
-ThisBuild / version := "0.1.0"
+ThisBuild / version := "0.1.1"
 ThisBuild / scalaVersion := "3.6.3"
 Global / onChangedBuildSource := ReloadOnSourceChanges
 

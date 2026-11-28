@@ -56,7 +56,7 @@ and for `dateOfBirth` we use `xsd:dateTime`. `Employee` and `Employer` extends `
 employer and an employer has 1 or more employees. An employee also has exactly 1 `Renumeration`, which has a `rate` of
 type `xsd:decimal` and a `paymentSchedule`. The type of `paymentSchedule` is the enumeration `PaymentSchedule`.
 
-![Employer Example](./docs/SimpleEmployerExample.png)
+![Employer Example](./docs/SimpleEmployerWithEnumExample.png)
 
 ### TSV representation
 UML class diagram information can be specified using TSV files. First create
@@ -152,7 +152,10 @@ There are two scenarios: `simple-employer` and `employer-generalization`. The la
 combination of generalization set constraints, and one without a generalization set.
 
 ### Run uml2semantics using XMI file
-Consider this example ![UML class diagram](./src/test/resources/scenarios/employer-generalization/source-models/Employer-WithGeneralizationSet-CompleteOverlapping.png).
+Consider the following example:
+
+![UML class diagram](./src/test/resources/scenarios/employer-generalization/source-models/Employer-WithGeneralizationSet-CompleteOverlapping.png).
+
 Classes, attributes, generalizations, enumerations and associations are read from the XMI file. An
 association becomes an attribute of the class it is drawn from, named by the association and typed
 by the class or enumeration it is drawn to. What is read and how is specified in the
