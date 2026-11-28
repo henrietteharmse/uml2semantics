@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 # Reasons over the DU example ontology with HermiT through ROBOT, outside Protege.
 #
-#   reason-DU.sh [INPUT.owl [OUTPUT_DIR]]      defaults: the DU.owl test case, this directory
+#   reason-DU.sh [INPUT.owl [OUTPUT_DIR]]
+#
+# INPUT defaults to DU-no-enumeration-values.owl, the DU model translated with --no-enumeration-values,
+# and OUTPUT_DIR to no-enumeration-values in this directory. The files directly in this directory are
+# the results for DU.owl, which has the enumeration values; to reproduce those:
+#
+#   reason-DU.sh ../src/test/resources/cases/xmi/DU.owl .
 #
 # Writes to OUTPUT_DIR:
 #   DU-inferred.ofn                 every axiom HermiT infers: direct subclasses, equivalent classes,
@@ -15,27 +21,30 @@
 #
 # ROBOT's own generators cannot produce the domains, ranges, disjointness and characteristics here:
 #   - ObjectPropertyDomain, ObjectPropertyRange and DisjointClasses ask HermiT one question per
-#     property or class, and on this ontology each answer takes 4 to 20 minutes (weeks in total);
+#     property or class. On DU.owl each answer takes 4 to 20 minutes (weeks in total). Without the
+#     enumeration values they are still not done after the minute that this whole script takes;
 #   - ObjectPropertyCharacteristic only tests symmetry and reflexivity. OWL API 4.5.29 (in ROBOT
 #     1.9.11) tests the other characteristics for non-simple properties only, which is the reverse of
 #     what was meant (InferredObjectPropertyAxiomGenerator.simple), and DU.owl has none.
 # So du_helpers.py turns each question into a helper class, ROBOT classifies INPUT plus the helper
 # classes in the ordinary way, and du_helpers.py reads the answers back out of the classification.
 #
-# Eleven ROBOT runs of 15 to 50 minutes each, JOBS at a time (default 4, about 2 hours in total; each
-# run uses one core and up to 3 GB). The runs are slow because the enumerations are owl:oneOf
-# classes, so every one of HermiT's tests carries all 1,619 enumeration individuals.
+# Eleven ROBOT runs, JOBS at a time (default 4; each run uses one core and up to 3 GB). On the default
+# input they take about a minute in total. On DU.owl each run takes 15 to 50 minutes, 80 minutes in
+# total with JOBS=6, because the enumerations are owl:oneOf classes there, so every one of HermiT's
+# tests carries all 1,619 enumeration individuals.
 # WORK (default: a new temporary directory) keeps the helper ontologies, ROBOT outputs and logs.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-INPUT="${1:-$HERE/../src/test/resources/cases/xmi/DU.owl}"
-OUT="${2:-$HERE}"
+INPUT="${1:-$HERE/../src/test/resources/cases/xmi/DU-no-enumeration-values.owl}"
+OUT="${2:-$HERE/no-enumeration-values}"
 ROBOT_JAR="${ROBOT_JAR:-$HOME/.local/bin/robot.jar}"
 JOBS="${JOBS:-4}"
 WORK="${WORK:-$(mktemp -d)}"
 CHARACTERISTICS="functional inverse-functional irreflexive asymmetric transitive chain"
 robot() { java -Xmx3G -jar "$ROBOT_JAR" "$@"; }
+mkdir -p "$OUT"
 echo "working files and logs: $WORK"
 
 robot convert --input "$INPUT" --format ofn --output "$WORK/DU.ofn"
