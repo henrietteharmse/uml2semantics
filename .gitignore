@@ -14,3 +14,4 @@ project/.bloop
 project/metals.sbt
 catalog*.xml
 /test-output/
+.*
