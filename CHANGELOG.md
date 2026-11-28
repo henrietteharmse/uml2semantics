@@ -14,7 +14,7 @@ The release title is optional and becomes the name of the GitHub release. The
 section body becomes the release notes, followed by the list of merged pull
 requests that GitHub generates.
 
-## [Unreleased]
+## [0.1.1]
 
 ### Added
 
