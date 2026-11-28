@@ -1,0 +1,445 @@
+# SHACL specification: shapes for a UML class diagram
+
+**Status: proposed.** Nothing here is implemented. `UML2SHACLWriter` is a stub, and the tool
+writes an ontology only. This document specifies what a second writer produces from the same
+model: a [SHACL](https://www.w3.org/TR/shacl/) shapes graph.
+
+The ontology says what the classes of a diagram *mean*. The shapes graph says what data about
+them must *look like*, so that a data graph can be checked against the diagram: every attribute
+within its multiplicity, every value of the type the diagram gives it, every value of an
+enumeration one of its values.
+
+Nothing about reading changes. The readers, the model and the caches are untouched, so every rule
+and diagnostic of the reading specifications still applies. Only SHACL Core is used, and of that
+only what a UML class diagram, as this tool reads it, can say; see [Scope](#scope).
+
+Terms used here (*name*, *curie*, *identity*, *label*, *multiplicity*, *generalization set*,
+*default disjointness assumption*, *diagnostic*) are the ones defined in the model, reader and
+writer `CONTEXT.md` files. Terms of SHACL (*shapes graph*, *data graph*, *node shape*, *property
+shape*, *focus node*, *value node*, *SHACL instance*) are used as the SHACL specification defines
+them. Section numbers such as §4.1.1 are sections of that specification.
+
+Prefixes in the examples: `sh:` is `http://www.w3.org/ns/shacl#`, and `rdf:`, `rdfs:` and `xsd:`
+are the usual ones.
+
+## Command line
+
+| Flag | Meaning |
+|------|---------|
+| `-g`, `--generate` | What to write: a comma-separated list of `owl` and `shacl`. Defaults to `owl`. |
+
+- **Default.** Without `-g` the tool writes what it writes today, the ontology and nothing else.
+  `-g owl,shacl` writes both, and `-g shacl` writes the shapes graph only.
+- **Values.** They are read case-insensitively and in any order. A value that is not listed is
+  rejected when the arguments are parsed, as an invalid `--overrides` value is. `shex` is the
+  value a later ShEx writer would add. It is not accepted yet.
+- **The shapes file.** `-o` keeps its meaning: it names the ontology file, extension included. The
+  shapes file is named after it. The last extension of the file name is removed, whatever it is,
+  and `-shape.ttl` is added. The file is written to the same directory.
+
+  | `-o` | Shapes file |
+  |------|-------------|
+  | `out/employer.owl` | `out/employer-shape.ttl` |
+  | `employer.rdf` | `employer-shape.ttl` |
+  | `employer` | `employer-shape.ttl` |
+  | `employer.v2.owl` | `employer.v2-shape.ttl` |
+
+  The documentation will use `.owl` for ontologies from now on. `-o` stays required with
+  `-g shacl`, because it is what names the shapes file.
+- **`-i`** names the ontology. The shapes graph is not given an IRI (rule 1), so `-i` has no
+  effect on it.
+- **`-p` and `-x`** decide IRIs in the model, and so in both files.
+- **`--no-enumeration-values`** has no effect on the shapes graph (rule 25).
+- **`--no-global-disjointness`** switches off rule 32, as it switches off the disjointness axiom
+  of the ontology.
+
+`TranslationResult` gains the shapes file beside the ontology file, each present when it was
+written.
+
+## Scope
+
+What of SHACL the translation uses, and for what:
+
+| SHACL | Section | Used for |
+|-------|---------|----------|
+| `sh:NodeShape`, `sh:targetClass` | §2.1.3.2 | A class, an enumeration |
+| `sh:property`, `sh:path` | §2.3 | An attribute |
+| `sh:name`, `sh:description` | §2.3.2.1 | The label and the definition of an attribute |
+| `sh:datatype` | §4.1.2 | An attribute typed by a supported datatype |
+| `sh:nodeKind` | §4.1.3 | An attribute typed `rdfs:Literal` |
+| `sh:class` | §4.1.1 | An attribute typed by a class; the children of a generalization set |
+| `sh:minCount`, `sh:maxCount` | §4.2.1, §4.2.2 | A multiplicity |
+| `sh:in` | §4.8.3 | An enumeration |
+| `sh:or`, `sh:xone`, `sh:not` | §4.6.3, §4.6.4, §4.6.1 | The constraints of a generalization set; default disjointness |
+
+Everything else is out of scope, because the model has nothing to translate into it: string and
+value-range constraints such as `sh:pattern` and `sh:minInclusive`, property pair constraints,
+`sh:node`, qualified value shapes, `sh:closed`, property paths other than a single IRI, severities
+other than the default, and all of SHACL-SPARQL.
+
+## Rules
+
+### The shapes graph
+
+1. **One shapes graph, holding shapes only.** It is written in Turtle. It declares no classes and
+   no properties, has no ontology header, and imports nothing. A validator therefore never has to
+   fetch anything to use it.
+2. **Prefixes.** `sh`, `rdf`, `rdfs`, `xsd` and every prefix configured with `-p` or `-x` are
+   declared, so that the file reads as the diagram does. They carry no meaning.
+3. **Order carries no meaning**, except that every `sh:in`, `sh:or` and `sh:xone` list is written
+   in the order of the IRIs in it. SHACL does not care about the order. Sorting makes two runs
+   over the same model write the same graph.
+
+### Classes
+
+4. **A class becomes a node shape that targets it.** The IRI of the shape is the IRI of the class
+   followed by `Shape`, and the shape has the class as its `sh:targetClass`. This is the naming
+   the SHACL specification uses in its own examples: `ex:PersonShape` for `ex:Person`.
+5. **Label and definition.** The shape carries the label of the class as `rdfs:label` and, when
+   the class has one, its definition as `rdfs:comment`.
+6. **Every class gets a shape**, including one without attributes and one built on the fly. A
+   shape without attributes constrains nothing by itself. It is still where a generalization set
+   of the class is written. An external class that only appears as the curie type of an attribute
+   is not a class of the model and gets no shape.
+7. **Shapes are open.** A focus node may have properties the diagram does not mention.
+8. **A shape may not take the IRI of something in the model.** When the IRI of a shape is also
+   the IRI of a class or an enumeration, as it is for `Person` when the diagram also has a class
+   `PersonShape`, the shape is not written and `ShapeIRIConflict` is reported. Writing it would
+   turn that class into a shape of its own instances (§2.1.3.3).
+
+### Attributes
+
+9. **An attribute becomes a property shape of the shape of its class.** It is a blank node, the
+   value of `sh:property`, with the IRI of the attribute as its `sh:path`.
+10. **Label and definition.** The property shape carries the label of the attribute as `sh:name`
+    and, when the attribute has one, its definition as `sh:description`.
+11. **Attributes of different classes do not meet.** Two classes may each have an attribute with
+    the same curie, `dct:title` for one. Each gets its own property shape in its own node shape,
+    with its own type and multiplicity.
+
+### The type of an attribute
+
+12. **A supported datatype** becomes `sh:datatype` with the IRI of the datatype.
+13. **`rdfs:Literal`** becomes `sh:nodeKind sh:Literal`. No literal has the datatype
+    `rdfs:Literal`, so `sh:datatype rdfs:Literal` would reject every value.
+14. **A class of the diagram** becomes `sh:class` with the IRI of the class.
+15. **A curie naming an external class** becomes `sh:class` with the IRI the curie expands to.
+16. **No type** leaves the property shape without a constraint on its values. The multiplicity
+    still applies.
+17. **An enumeration** is rule 21.
+
+### Multiplicity
+
+18. **A min above zero** becomes `sh:minCount`. A min of zero writes nothing, since
+    `sh:minCount 0` is always satisfied (§4.2.1).
+19. **A max that is a number** becomes `sh:maxCount`. A max of `*` writes nothing.
+
+    | Multiplicity | Written |
+    |--------------|---------|
+    | `[1,1]`, also when both cells are blank | `sh:minCount 1 ; sh:maxCount 1` |
+    | `[2,2]` | `sh:minCount 2 ; sh:maxCount 2` |
+    | `[1,5]` | `sh:minCount 1 ; sh:maxCount 5` |
+    | `[0,3]` | `sh:maxCount 3` |
+    | `[0,0]` | `sh:maxCount 0` |
+    | `[2,*]` | `sh:minCount 2` |
+    | `[0,*]`, `[*,*]` | nothing |
+
+20. **An unusable multiplicity** reaches the writer as `[0,*]`, as it reaches the OWL writer, and
+    so writes nothing. The model has already reported it.
+
+### Enumerations
+
+21. **An attribute typed by an enumeration** gets `sh:in` with the IRIs of the values of that
+    enumeration. It gets no `sh:class`: a value is recognised by its IRI, so the data graph does
+    not have to say again what the ontology says, that `Daily` is a `PaymentSchedule`.
+22. **An enumeration becomes a node shape too**, named and labelled as the shape of a class is
+    (rules 4, 5 and 8), with the enumeration as its `sh:targetClass` and the same `sh:in`. A node
+    that claims to be a `PaymentSchedule` and is not one of its values is reported. This is what
+    the one-of of the ontology says.
+23. **The values are not described.** Their labels and definitions are in the ontology. The
+    shapes graph only lists their IRIs.
+24. **An enumeration without values** gets a node shape without `sh:in`, and an attribute typed by
+    it gets `sh:class` with the IRI of the enumeration. An empty `sh:in` would reject every value,
+    which a diagram still being drafted does not mean. This is the reasoning of the OWL writer
+    for not writing an empty one-of.
+25. **`--no-enumeration-values` is not consulted.** The switch exists because one-ofs make
+    reasoning slow. A list of IRIs costs a validator nothing.
+
+### Generalization
+
+26. **A generalization writes nothing.** SHACL takes the class hierarchy from the data graph: a
+    node is a focus node of the shape of `Person` when it is typed `Employee` *and the data graph
+    says that `Employee` is a subclass of `Person`* (§1.1, §2.1.3.2). `sh:class` is decided the
+    same way. See [Validating](#validating) for what this asks of the data graph.
+
+A generalization set is written on the shape of its parent:
+
+27. **Complete and disjoint** becomes `sh:xone` over one `[ sh:class Child ]` per child: an
+    instance of the parent is an instance of exactly one child.
+28. **Complete and overlapping** becomes `sh:or` over the same members: an instance of the parent
+    is an instance of at least one child.
+29. **Incomplete and disjoint** becomes, for every pair of children, `sh:not [ sh:class A , B ]`.
+    A shape with two values for `sh:class` asks for an instance of both, so its negation says
+    that no node is both.
+30. **Incomplete and overlapping** writes nothing.
+31. **A generalization set with fewer than two children** writes nothing, as in the ontology.
+
+### Default disjointness
+
+32. **The default disjointness assumption becomes one node shape.** It is a blank node. Its
+    `sh:targetClass` values are the classifiers the assumption covers, and it has one `sh:xone`
+    over one `[ sh:class C ]` per classifier. A focus node is an instance of at least one of
+    them, being a target, so exactly one means that no node is an instance of two. The
+    classifiers are the ones the OWL writer selects: classes with no parents and no shared
+    descendants, and enumerations that share no value. A relaxation is reported as
+    `GlobalDisjointnessRelaxed`, once per run, whichever files are written. Fewer than two
+    classifiers write nothing, and so does `--no-global-disjointness`.
+
+    One shape is used because the size matters. Saying the same on the shape of each classifier
+    would take a list of all the others on every one of them.
+
+### Not translated
+
+33. **Closed shapes.** A UML object has only the features of its classifiers, which suggests
+    `sh:closed`. It is not written. A closed shape only knows its own property shapes, so the
+    shape of `Person` would reject every attribute an `Employee` adds, and RDF data routinely
+    carries properties, labels for one, that no diagram mentions.
+34. **Datatype derivation.** `sh:datatype` compares datatypes by IRI. A value `"23"^^xsd:int`
+    does not satisfy an attribute typed `xsd:integer`, although it does in the ontology (§4.1.2
+    has exactly this example).
+
+## What the simple employer example becomes
+
+The classes and attributes of `scenarios/simple-employer/input/tsv`, with the `Renumeration` class
+and the `PaymentSchedule` enumeration of [`tsv-enumerations.md`](tsv-enumerations.md) added, under
+the ontology prefix `emp:http://uml2semantics.org/examples/employer#`. The attribute IRIs are
+written against a base because they are not valid as prefixed names.
+
+```turtle
+@base        <http://uml2semantics.org/examples/employer> .
+@prefix emp:  <http://uml2semantics.org/examples/employer#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+emp:PersonShape a sh:NodeShape ;
+  sh:targetClass emp:Person ;
+  rdfs:label "Person" ;
+  rdfs:comment "A human being." ;
+  sh:property [ sh:path <#Person/name> ;
+                sh:name "name" ;
+                sh:description "The name of a person." ;
+                sh:datatype xsd:string ;
+                sh:minCount 1 ;
+                sh:maxCount 1 ] ;
+  sh:property [ sh:path <#Person/surname> ;
+                sh:name "surname" ;
+                sh:description "The surname of a person." ;
+                sh:datatype xsd:string ;
+                sh:minCount 1 ;
+                sh:maxCount 1 ] ;
+  sh:property [ sh:path <#Person/dateOfBirth> ;
+                sh:name "dateOfBirth" ;
+                sh:description "The date the person was born on." ;
+                sh:datatype xsd:dateTime ;
+                sh:minCount 1 ;
+                sh:maxCount 1 ] .
+
+emp:EmployerShape a sh:NodeShape ;
+  sh:targetClass emp:Employer ;
+  rdfs:label "Employer" ;
+  rdfs:comment "A person that employs people." ;
+  sh:property [ sh:path <#Employer/employs> ;
+                sh:name "employs" ;
+                sh:description "An employer employs 1 or more employees." ;
+                sh:class emp:Employee ;
+                sh:minCount 1 ] .
+
+emp:EmployeeShape a sh:NodeShape ;
+  sh:targetClass emp:Employee ;
+  rdfs:label "Employee" ;
+  rdfs:comment "A person that does work for an employer." ;
+  sh:property [ sh:path <#Employee/employedBy> ;
+                sh:name "employedBy" ;
+                sh:description "An employee works for 1 employer." ;
+                sh:class emp:Employer ;
+                sh:minCount 1 ;
+                sh:maxCount 1 ] ;
+  sh:property [ sh:path <#Employee/renumeration> ;
+                sh:name "renumeration" ;
+                sh:class emp:Renumeration ;
+                sh:minCount 1 ;
+                sh:maxCount 1 ] .
+
+emp:RenumerationShape a sh:NodeShape ;
+  sh:targetClass emp:Renumeration ;
+  rdfs:label "Renumeration" ;
+  sh:property [ sh:path <#Renumeration/paymentSchedule> ;
+                sh:name "paymentSchedule" ;
+                sh:in ( <#PaymentSchedule/Daily> <#PaymentSchedule/Monthly> <#PaymentSchedule/Weekly> ) ;
+                sh:minCount 1 ;
+                sh:maxCount 1 ] .
+
+emp:PaymentScheduleShape a sh:NodeShape ;
+  sh:targetClass emp:PaymentSchedule ;
+  rdfs:label "PaymentSchedule" ;
+  rdfs:comment "The frequency at which an employee is paid." ;
+  sh:in ( <#PaymentSchedule/Daily> <#PaymentSchedule/Monthly> <#PaymentSchedule/Weekly> ) .
+
+[] a sh:NodeShape ;
+  sh:targetClass emp:PaymentSchedule , emp:Person , emp:Renumeration ;
+  sh:xone ( [ sh:class emp:PaymentSchedule ] [ sh:class emp:Person ] [ sh:class emp:Renumeration ] ) .
+```
+
+`Employer` and `Employee` are children of `Person` in a generalization set that is incomplete and
+overlapping, as every generalization set read from TSV is, so rule 30 applies and the shape of
+`Person` has no constraint for it. The last shape is rule 32. `Employer` and `Employee` have a
+parent and are not in it.
+
+This graph was checked with the SHACL validator of Apache Jena 5.3.0, the version the build
+already depends on, against a data graph with faults against a multiplicity, a class type, the
+enumeration, the hierarchy and default disjointness. Each fault was reported and nothing else
+was.
+
+## Validating
+
+Rule 26 leaves the class hierarchy to the data graph. A data graph that types a node `Employee`
+and does not say that `Employee` is a subclass of `Person` is not checked against the shape of
+`Person` at all: the node may lack a `name` and still conform. Nothing reports this. It was
+confirmed with the second example of §2.1.3.2, which conforms as soon as its `rdfs:subClassOf`
+triple is removed.
+
+So the data graph has to hold the generalizations of the diagram. The ontology the tool writes
+holds them, as `rdfs:subClassOf` triples, and validating the data together with that ontology is
+the intended use. The same triples are what makes `sh:class emp:Person` accept an `Employee`, and
+what makes rules 27 to 29 and 32 see an instance of a grandchild as an instance of the child.
+
+The ontology also types every value of an enumeration, which rule 22 then checks and finds in
+order.
+
+Whether the shapes graph should instead carry the hierarchy itself is the first point under
+[Still open](#still-open).
+
+## Diagnostics
+
+The writer returns its diagnostics as the OWL writer does. Both codes are new.
+
+| Situation | Severity | Code |
+|-----------|----------|------|
+| The IRI of a shape is the IRI of a class or an enumeration (rule 8) | Error | `ShapeIRIConflict` |
+| The shapes file could not be written | Error | `ShapesGraphSaveFailed` |
+
+A shapes file that could not be written does not stop the ontology from being written, and the
+other way round.
+
+## Test cases
+
+The SHACL specification is the source of test cases wherever it has an example of what a rule
+writes. A case of this kind has the usual TSV input, and two more files:
+
+- **`<case>.shapes.ttl`**, the golden: the shapes graph the rules predict, written by hand in
+  Turtle and compared with what the tool wrote as a graph, blank nodes matched by structure.
+- **`<case>.data.ttl`**, a data graph. The suite validates it against what the tool wrote and
+  asserts the exact set of results, each as focus node, path and constraint component.
+
+A golden alone would show that the tool writes the graph that was predicted. The data graph shows
+that the prediction means what the diagram means.
+
+Cases live under `src/test/resources/cases/shacl/<group>/`. They are translated with the ontology
+prefix `ex:http://example.com/ns#`, the namespace of the examples in the specification, and their
+attributes are given curies such as `ex:ssn`, so that the paths are the ones the examples use.
+
+An example is adapted in two ways, and only these:
+
+- **Its focus nodes are typed.** Most examples choose their focus nodes with `sh:targetNode`. A
+  diagram has no way to name a node, so the class of the case is added as the type of each.
+- **What a diagram cannot say is left out**, and so are the results that depend on it.
+
+| Example | What the case models | Expected results |
+|---------|----------------------|------------------|
+| §1.4, `ex:PersonShape` | `Person` with `ssn: xsd:string [0,1]` and `worksFor: Company [0,*]` | `ex:Bob` for `sh:maxCount` on `ex:ssn`, `ex:Calvin` for `sh:class` on `ex:worksFor`. Not the two results that come from `sh:pattern` and `sh:closed`. |
+| §4.1.1, `sh:class` | `Person` with `address: PostalAddress [0,*]` | `ex:Carol` |
+| §4.1.2, `sh:datatype` | `Person` with `age: xsd:integer [0,*]` | `ex:Bob`, and `ex:Carol` whose value is an `xsd:int` (rule 34) |
+| §4.2.1, `sh:minCount` | `Person` with `name [1,*]`, untyped | `ex:Bob` |
+| §4.2.2, `sh:maxCount` | `Person` with `birthDate [0,1]`, untyped | None. The example conforms. |
+| §4.8.3, `sh:in` | `Pony` with `color: Color [0,*]`, and the enumeration `Color` with the values `ex:Pink` and `ex:Purple` | None for `ex:RainbowPony`. A second pony with another colour is added, and is reported. |
+| §2.1.3.2, second example | `Person` with a mandatory attribute, and its child `Doctor` | `ex:Who`, a `Doctor`, is checked as a `Person`. `ex:House` is not a target. A variant without the `rdfs:subClassOf` triple pins what [Validating](#validating) describes. |
+
+Every row was run with that validator before this document was finished, on shapes written by
+hand as the rules predict them, as were the patterns of rules 13, 22, 27 to 29 and 32. All gave
+the results stated.
+
+Fixtures taken from the specification name the section they come from and carry the notice the
+W3C document licence asks for.
+
+Rules with no example in the specification get cases of their own:
+
+- **Multiplicity**, one case per row of the table under rule 19, mirroring the TSV multiplicity
+  group.
+- **`rdfs:Literal`** (rule 13), an untyped attribute (rule 16) and a curie type (rule 15).
+- **An enumeration without values** (rule 24) and the shape of an enumeration (rule 22).
+- **The four generalization set combinations** (rules 27 to 30). The examples of §4.6.3 and
+  §4.6.4 choose between properties, not between classes. These cases read XMI, because TSV cannot
+  state the constraints.
+- **Default disjointness** (rule 32), with and without `--no-global-disjointness`.
+- **`ShapeIRIConflict`** (rule 8).
+- **The command line**: each value of `-g`, an invalid value, and the name of the shapes file.
+
+Each scenario also gets an expected shapes graph beside its expected ontology, captured and
+reviewed as the expected ontologies are.
+
+## Implementation order
+
+One layer at a time, each with its cases:
+
+1. The command line: `-g`, the name of the shapes file, the result, and a writer that writes an
+   empty shapes graph.
+2. Classes, attributes, attribute types and multiplicity (rules 1 to 20), with the cases taken
+   from the SHACL specification.
+3. Enumerations (rules 21 to 25).
+4. Generalization sets and default disjointness (rules 26 to 32).
+5. Expected shapes graphs for the scenarios, and the documentation: `README.md`, `CLAUDE.md`, the
+   writer and test `CONTEXT.md` files, and the changelog.
+
+## Decisions
+
+Proposed on 2026-11-28 with this document. None has been confirmed.
+
+1. **A shape of its own, not the class as a shape.** SHACL also lets a class be its own shape
+   (§2.1.3.3), which needs no second IRI. It was not chosen because it says of an IRI that may be
+   someone else's, `schema:Person` for one, that it is a shape. The price is rule 8.
+2. **Property shapes are blank nodes.** That is how every example of the specification writes
+   them. An IRI for each would let others refer to a property shape or deactivate it (§2.1.6),
+   and would need one more rule for minting IRIs.
+3. **`sh:in` on the attribute, not a reference to the shape of the enumeration.** `sh:node`
+   pointing at the shape of rule 22 would write each list once. The list is repeated instead
+   because a result then names `sh:in` and the offending value, and because tools that build
+   forms read the choices from the property shape.
+4. **The hierarchy is left to the data graph** (rule 26), as SHACL intends. See the first point
+   below.
+5. **Default disjointness is one shape** (rule 32).
+
+## Still open
+
+1. **Whether shapes should carry the hierarchy themselves.** As specified, data validated without
+   the generalizations is checked less than the diagram asks, and nothing says so. The
+   alternative is to give the shape of a class one `sh:targetClass` per descendant as well. A
+   focus node is still checked once, so nothing is reported twice, and an `Employee` is checked
+   as a `Person` whatever the data graph holds. `sh:class` would still need the triples, but
+   fails loudly without them. The cost is a hierarchy written twice, once in the ontology and
+   once as targets.
+2. **The reading of `-o`.** This document keeps `-o` as the name of the ontology file and derives
+   the name of the shapes file from it. The other reading is that `-o` becomes a name without an
+   extension, to which the tool adds `.owl` and `-shape.ttl`. That would change every existing
+   command line.
+3. **The default of `-g`.** `owl`, so that existing command lines write what they wrote. Writing
+   both by default is the alternative.
+4. **Whether an untyped attribute should exclude literals.** The ontology makes it an object
+   property. Rule 16 says nothing about its values, so a literal conforms to the shape and
+   contradicts the ontology. `sh:nodeKind sh:BlankNodeOrIRI` would align the two.
+5. **Whether the shapes graph should name itself.** Rule 1 gives it no IRI and no
+   `owl:imports` of the ontology. The stub of the writer takes a shapes graph IRI, which suggests
+   one was intended.
+6. **Whether default disjointness belongs in the shapes graph at all.** Rule 32 follows the
+   ontology. It reports any node typed by two unrelated classes of the diagram, which data
+   gathered from several sources may well contain.
