@@ -70,6 +70,7 @@ Readers populate global mutable caches rather than returning data:
 | `-x` | Additional prefixes (comma-separated CURIEs) |
 | `--overrides` | `XMI` or `TSV` — which source overrides when both provided |
 | `--no-global-disjointness` | Disables pairwise disjointness of classes outside generalization sets |
+| `--no-enumeration-values` | Writes an enumeration as a class without its values; the values are still read into the model |
 
 ## Agent skills
 

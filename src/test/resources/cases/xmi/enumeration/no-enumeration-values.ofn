@@ -1,0 +1,20 @@
+Prefix(:=<https://uml2semantics.com/test/ontology/>)
+Prefix(owl:=<http://www.w3.org/2002/07/owl#>)
+Prefix(rdfs:=<http://www.w3.org/2000/01/rdf-schema#>)
+
+Ontology(<https://uml2semantics.com/test/ontology>
+
+  # With --no-enumeration-values an enumeration read from XMI comes out as one read from TSV does:
+  # PaymentSchedule is a class without its literal Daily, the attribute typed by it still ranges over
+  # it, and it is still disjoint from the root classes.
+  Declaration(Class(:Renumeration))
+  AnnotationAssertion(rdfs:label :Renumeration "Renumeration")
+  Declaration(ObjectProperty(<https://uml2semantics.com/test/ontology/Renumeration#paymentSchedule>))
+  AnnotationAssertion(rdfs:label <https://uml2semantics.com/test/ontology/Renumeration#paymentSchedule> "paymentSchedule")
+  ObjectPropertyDomain(<https://uml2semantics.com/test/ontology/Renumeration#paymentSchedule> :Renumeration)
+  ObjectPropertyRange(<https://uml2semantics.com/test/ontology/Renumeration#paymentSchedule> :PaymentSchedule)
+  SubClassOf(:Renumeration ObjectExactCardinality(1 <https://uml2semantics.com/test/ontology/Renumeration#paymentSchedule> owl:Thing))
+  Declaration(Class(:PaymentSchedule))
+  AnnotationAssertion(rdfs:label :PaymentSchedule "PaymentSchedule")
+  DisjointClasses(:Renumeration :PaymentSchedule)
+)

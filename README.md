@@ -44,6 +44,7 @@ Release metadata for citation lives in [CITATION.cff](CITATION.cff). Releases ar
 | `-x` | `--prefixes` | No | Comma-separated list of additional prefixes (`name:uri,...`) |
 |  | `--overrides` | No | When both XMI and TSV are provided: `TSV` (default) or `XMI`. Indicates which source takes precedence. |
 |  | `--no-global-disjointness` | No | Disables making all classes that are not part of a generalization set mutually disjoint. Needed when a class has more than one parent. |
+|  | `--no-enumeration-values` | No | Leaves the values of enumerations out of the ontology. An enumeration is still translated to a class, but without its individuals and without being made equivalent to the one-of of them. The values are still read. Use it when a reasoner is too slow on a model with many enumerations. |
 
 At minimum, you must provide either TSV files (`-c`, `-a`, `-e`, `-n`) or an XMI file (`-m`) as input, along with the three required options (`-o`, `-i`, `-p`).
 

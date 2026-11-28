@@ -105,6 +105,14 @@ class EnumerationSuite extends Uml2SemanticsSuite with EnumerationAssertions:
       s"Expected an enumeration type, found ${typeOfAttribute("paymentSchedule")}")
   }
 
+  test("--no-enumeration-values leaves the literals of an enumeration out of the ontology, but not out of the model") {
+    val result = runCase("xmi/enumeration/no-enumeration-values", Seq("--no-enumeration-values"))
+    assertNoDiagnostics(result)
+    assertEnumerations(Enumeration("PaymentSchedule", values = Set(Value("Daily"))))
+    assert(typeOfAttribute("paymentSchedule").exists(_.isInstanceOf[UMLEnumerationType]),
+      s"Expected an enumeration type, found ${typeOfAttribute("paymentSchedule")}")
+  }
+
   // --- Not read (rules 12, 13 and 15) --------------------------------------------------------
 
   test("an attribute owned by an enumeration is rejected") {

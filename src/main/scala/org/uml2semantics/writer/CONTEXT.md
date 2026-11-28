@@ -15,6 +15,7 @@ Mapping the cached UML model to semantic-web artifacts. `UML2OWLWriter` (working
   - *no values* → the class only. An empty one-of is not valid OWL 2 and would assert that the class is empty, which a model still being drafted does not mean.
   - *one value* → the equivalence, but no `DifferentIndividuals`, which needs at least two.
   - *individuals rather than literals* — the alternative, a datatype defined as a one-of of strings, could not carry a curie, a label or a definition.
+  - *`--no-enumeration-values`* → the class only, for every enumeration, exactly as for one with no values: no individuals, no one-of, no `DifferentIndividuals`. Everything that hangs off the class is unchanged: an attribute typed by the enumeration still ranges over it, and it is still a root of the default disjointness assumption, including the exception for enumerations that share a value, since they share it whether or not it is written. The switch exists because every one-of adds nominals, and a reasoner carries all of them through each of its tests: on a model with 202 enumerations and 1,619 values HermiT needed 25 minutes to classify. The model is untouched, so a writer that wants the values, such as the SHACL one, still has them.
 - **Multiplicity translation** — a subclass-of-restriction axiom on the domain class:
   - `[n,n]`, n ≠ 0 → exact cardinality n;
   - `[m,n]`, m > 0 → intersection of min m and max n;

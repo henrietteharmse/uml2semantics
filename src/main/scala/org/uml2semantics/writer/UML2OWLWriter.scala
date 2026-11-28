@@ -21,7 +21,8 @@ class UML2OWLWriter(ontologyIRI: String,
                     classes: Set[UMLClass],
                     attributes: Set[UMLAttribute],
                     enumerations: Set[UMLEnumeration],
-                    globalDisjointness: Boolean = true):
+                    globalDisjointness: Boolean = true,
+                    generateEnumerationValues: Boolean = true):
 
   private val logger = Logger("UML2OWLWriter")
   private val diagnostics = new Diagnostics
@@ -453,6 +454,10 @@ class UML2OWLWriter(ontologyIRI: String,
    * OWL 2, and it would assert that the class is empty, which is not what an enumeration that is
    * still being drafted means. A single value has nothing to be different from, so that axiom needs
    * at least two.
+   *
+   * With --no-enumeration-values every enumeration is translated as one without values is: the
+   * class and nothing more. The class stays so that attributes typed by the enumeration keep their
+   * range, and so that it keeps its place in the global disjointness axiom.
    */
   private def createAndAnnotateOWLEnumeration(umlEnumeration: UMLEnumeration,
                                               errorMessages: mutable.Buffer[String]): OWLClass =
@@ -465,7 +470,8 @@ class UML2OWLWriter(ontologyIRI: String,
     createLabelAnnotation(owlClass, umlEnumeration.getLabel, errorMessages)
     rootClassesForGlobalDisjointness += owlClass
 
-    val owlIndividuals = umlEnumeration.values.map { umlValue =>
+    val umlValues = if generateEnumerationValues then umlEnumeration.values else Set.empty[UMLEnumerationValue]
+    val owlIndividuals = umlValues.map { umlValue =>
       val owlIndividual = dataFactory.getOWLNamedIndividual(umlEnumeration.getValueIRI(umlValue))
       if manager.addAxiom(ontology, dataFactory.getOWLDeclarationAxiom(owlIndividual)) == UNSUCCESSFULLY then
         errorMessages += s"Could not declare individual=${owlIndividual.getIRI}"

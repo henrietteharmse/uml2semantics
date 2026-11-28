@@ -16,6 +16,14 @@ requests that GitHub generates.
 
 ## [Unreleased]
 
+### Added
+
+- `--no-enumeration-values` leaves the values of enumerations out of the
+  ontology. An enumeration is still translated to a class, so attributes typed
+  by it keep their range, but no individuals and no one-of are written. The
+  values are still read. The one-of of every enumeration adds nominals, which
+  can make reasoning over a model with many enumerations very slow.
+
 ## [0.1.0] - 2026-11-27 - Automated releases and Zenodo archiving
 
 No change to the translation itself; this release introduces the release

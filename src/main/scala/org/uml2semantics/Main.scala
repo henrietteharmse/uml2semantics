@@ -76,6 +76,12 @@ val argParser =
         "mutually disjoint. Use this when the model is not meant to assume that classes denote disjoint " +
         "sets at all; multiple inheritance alone does not need it, since classes that share a subclass " +
         "are left out of the global axiom anyway."),
+    opt[Unit]("no-enumeration-values")
+      .action((_, c) => c.copy(generateEnumerationValues = false))
+      .text("Leaves the values of enumerations out of the ontology: an enumeration is still a class, but " +
+        "no individuals and no one-of are written for it. The values are still read. Use this when " +
+        "reasoning over the ontology is too slow, since every one-of adds nominals that a reasoner has to " +
+        "carry through all of its tests."),
     opt[String]("overrides")
       .valueName("<XMI> | <TSV>")
       .validate(o =>
