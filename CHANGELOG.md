@@ -14,6 +14,9 @@ The release title is optional and becomes the name of the GitHub release. The
 section body becomes the release notes, followed by the list of merged pull
 requests that GitHub generates.
 
+## [0.1.2] - Cleanup of examples and citation
+- Cleaned up examples and corrected citation.
+
 ## [0.1.1]
 
 ### Added
