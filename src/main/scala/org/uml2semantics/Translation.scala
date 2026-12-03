@@ -6,15 +6,17 @@ import org.uml2semantics.inline.Code
 import org.uml2semantics.model.PrefixNamespace
 import org.uml2semantics.model.cache.{AttributeCache, ClassCache, EnumerationCache}
 import org.uml2semantics.reader.{ReaderHelper, TSVReader, XMIReader}
-import org.uml2semantics.writer.UML2OWLWriter
+import org.uml2semantics.writer.{UML2OWLWriter, UML2SHACLWriter}
 
 import java.io.File
 
 /**
- * The outcome of one translation: the ontology file that was written, if it was, and everything
- * that could not be honoured along the way.
+ * The outcome of one translation: the ontology file and the SHACL shapes file, each present when
+ * it was written, and everything that could not be honoured along the way.
  */
-case class TranslationResult(owlOntologyFile: Option[File], diagnostics: Seq[Diagnostic]):
+case class TranslationResult(owlOntologyFile: Option[File],
+                             diagnostics: Seq[Diagnostic],
+                             shaclShapesFile: Option[File] = None):
   def errors: Seq[Diagnostic] = diagnostics.filter(_.severity == DiagnosticSeverity.Error)
 
   def warnings: Seq[Diagnostic] = diagnostics.filter(_.severity == DiagnosticSeverity.Warning)
@@ -24,6 +26,17 @@ case class TranslationResult(owlOntologyFile: Option[File], diagnostics: Seq[Dia
   def codes: Seq[DiagnosticCode] = diagnostics.map(_.code)
 
 private val translationLogger = Logger("Translation")
+
+/**
+ * The SHACL shapes file that goes with an ontology file: the last extension of the file name is
+ * removed, whatever it is, and `-shape.ttl` is added, in the same directory. So `employer.owl`
+ * gives `employer-shape.ttl`. A leading dot does not start an extension.
+ */
+def shapesFileFor(owlOntologyFile: File): File =
+  val name = owlOntologyFile.getName
+  val extensionAt = name.lastIndexOf('.')
+  val baseName = if extensionAt > 0 then name.substring(0, extensionAt) else name
+  new File(owlOntologyFile.getParentFile, s"$baseName-shape.ttl")
 
 /**
  * Runs the translation described by `input`, returning what was produced and what went wrong.
@@ -72,7 +85,7 @@ def translate(input: InputParameters): TranslationResult =
   // give it its values.
   ReaderHelper.reportEnumerationsWithoutValues(diagnostics)
 
-  val writtenFile = input.owlOntologyFile.flatMap { owlOntologyFile =>
+  val writtenFile = input.owlOntologyFile.filter(_ => input.generate.contains(Output.OWL)).flatMap { owlOntologyFile =>
     val owlWriter = new UML2OWLWriter(input.ontologyIRI,
       owlOntologyFile,
       ClassCache.getClasses,
@@ -85,4 +98,18 @@ def translate(input: InputParameters): TranslationResult =
     Option.when(!writerDiagnostics.exists(_.code == DiagnosticCode.OntologySaveFailed))(owlOntologyFile)
   }
 
-  TranslationResult(writtenFile, diagnostics.toSeq)
+  // Named after the ontology file whether or not that file is written, so -o is what names it.
+  // One file failing to be written does not stop the other.
+  val writtenShapesFile = input.owlOntologyFile.filter(_ => input.generate.contains(Output.SHACL)).flatMap {
+    owlOntologyFile =>
+      val shapesFile = shapesFileFor(owlOntologyFile)
+      val shaclWriter = new UML2SHACLWriter(shapesFile,
+        ClassCache.getClasses,
+        AttributeCache.getAttributes,
+        PrefixNamespace.getPrefixNamespaces)
+      val writerDiagnostics = shaclWriter.generateSHACL
+      diagnostics.addAll(writerDiagnostics)
+      Option.when(!writerDiagnostics.exists(_.code == DiagnosticCode.ShapesGraphSaveFailed))(shapesFile)
+  }
+
+  TranslationResult(writtenFile, diagnostics.toSeq, writtenShapesFile)

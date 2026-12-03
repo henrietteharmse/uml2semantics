@@ -82,6 +82,9 @@ object PrefixNamespace:
     prefixMap += (prefixNamespace.prefixName -> prefixNamespace)
 
 
+  /** A snapshot of every prefix configured with -p or -x, for a writer that declares them. */
+  def getPrefixNamespaces: Set[PrefixNamespace] = prefixMap.values.toSet
+
   def getPrefixNamespace(prefixName: PrefixName): Option[PrefixNamespace] =
     logger.debug(s"prefixName=$prefixName ${Code.source}")
     prefixMap.get(prefixName) match

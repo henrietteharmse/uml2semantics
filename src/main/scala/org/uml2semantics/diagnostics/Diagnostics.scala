@@ -57,6 +57,8 @@ enum DiagnosticCode:
   case AxiomAdditionFailed
   /** The ontology could not be written to its output file. */
   case OntologySaveFailed
+  /** The SHACL shapes graph could not be written to its output file. */
+  case ShapesGraphSaveFailed
   /** A row failed for a reason with no more specific code. */
   case RowRejected
 

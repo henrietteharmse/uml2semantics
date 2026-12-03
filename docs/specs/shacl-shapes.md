@@ -1,8 +1,10 @@
 # SHACL specification: shapes for a UML class diagram
 
-**Status: proposed.** Nothing here is implemented. `UML2SHACLWriter` is a stub, and the tool
-writes an ontology only. This document specifies what a second writer produces from the same
-model: a [SHACL](https://www.w3.org/TR/shacl/) shapes graph.
+**Status: in progress.** The first layer of the [implementation order](#implementation-order) is
+implemented: `-g`, the name of the shapes file, and a shapes file that declares its prefixes
+(rule 2). The file holds no shapes yet, so rules 3 to 34 are still proposed, and the points under
+[Still open](#still-open) are unanswered. This document specifies what a second writer produces
+from the same model as the ontology: a [SHACL](https://www.w3.org/TR/shacl/) shapes graph.
 
 The ontology says what the classes of a diagram *mean*. The shapes graph says what data about
 them must *look like*, so that a data graph can be checked against the diagram: every attribute

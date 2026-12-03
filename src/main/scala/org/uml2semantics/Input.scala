@@ -16,9 +16,25 @@ case class InputParameters(classesTsv: Option[File] = None,
                            globalDisjointness: Boolean = true,
                            generateEnumerationValues: Boolean = true,
                            owlOntologyFile: Option[File] = None,
+                           generate: Set[Output] = Set(Output.OWL),
                            ontologyIRI: String = "https://uml2semantics.com/ontology",
                            ontologyPrefix: String = "uml2ont:https://uml2semantics.com/ontology/",
                            prefixes: Seq[String] = PrefixNamespace.predefinedPrefixNamespacesAsStrings())
+
+/**
+ * What a run writes. Specified in `docs/specs/shacl-shapes.md`; a later ShEx writer adds a case.
+ */
+enum Output:
+  case OWL
+  case SHACL
+
+object Output:
+  /** Reads a value of `-g`, case-insensitively. None when it names nothing the tool can write. */
+  def fromString(value: String): Option[Output] =
+    Output.values.find(_.toString.equalsIgnoreCase(value.trim))
+
+  /** The values of `-g`, as the help text and the error for an invalid value spell them. */
+  val validValues: Seq[String] = Output.values.toSeq.map(_.toString.toLowerCase)
 
 enum Overrides:
   case TSV

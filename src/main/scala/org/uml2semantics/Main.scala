@@ -49,7 +49,19 @@ val argParser =
       .required()
       .valueName("<owl-ontology-file>")
       .action((a, c) => c.copy(owlOntologyFile = a))
-      .text("The OWL ontology file that will be written out."),
+      .text("The OWL ontology file that will be written out. It also names the SHACL shapes file: the " +
+        "extension is replaced by -shape.ttl, so employer.owl gives employer-shape.ttl."),
+    opt[Seq[String]]('g', "generate")
+      .valueName("<owl>,<shacl>")
+      .validate(values =>
+        values.find(value => Output.fromString(value).isEmpty) match
+          case Some(invalid) => failure(s"Invalid value '$invalid' for --generate. Valid values are " +
+            s"${Output.validValues.mkString(" and ")}.")
+          case None => success
+      )
+      .action((a, c) => c.copy(generate = a.flatMap(Output.fromString).toSet))
+      .text("What to write, separated by commas: owl for the ontology, shacl for the SHACL shapes graph. " +
+        "If not specified, only the ontology is written."),
     opt[String]('i', "ontologyIRI")
       .required()
       .withFallback(() => "https://uml2semantics.com/ontology")
