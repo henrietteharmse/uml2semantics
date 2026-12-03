@@ -53,19 +53,23 @@ class ScenarioSuite extends Uml2SemanticsSuite:
 
   private val scenariosWithTsv: Seq[File] = scenarios.filter(new File(_, "input/tsv").isDirectory)
 
-  /** Translates `inputArguments` to `outputFile` and asserts a clean run that matches `expected`. */
-  private def assertTranslatesTo(expected: File, outputFile: File, inputArguments: Seq[String]): Unit =
-    outputFile.getParentFile.mkdirs()
+  /**
+   * Translates `inputArguments` under the name `output`, to which the tool adds the extension of
+   * each file it writes, and asserts a clean run whose ontology matches `expected`.
+   */
+  private def assertTranslatesTo(expected: File, output: File, inputArguments: Seq[String]): Unit =
+    output.getParentFile.mkdirs()
 
-    val arguments = inputArguments ++ Seq("-o", outputFile.getPath)
+    val arguments = inputArguments ++ Seq("-o", output.getPath)
     val result = translateFromArguments(arguments).getOrElse(
       fail(s"Arguments could not be parsed: ${arguments.mkString(" ")}"))
 
-    assert(result.owlOntologyFile.isDefined, s"No ontology was written: ${result.errors.mkString("\n")}")
+    val ontologyFile = result.owlOntologyFile.getOrElse(
+      fail(s"No ontology was written: ${result.errors.mkString("\n")}"))
     assertNoDiagnostics(result)
 
     OntologyAssertions.assertOntologiesEqual(
-      OntologyAssertions.loadOntology(outputFile),
+      OntologyAssertions.loadOntology(ontologyFile),
       OntologyAssertions.loadOntology(expected))
 
   test("there are expected ontologies to check") {
@@ -80,7 +84,7 @@ class ScenarioSuite extends Uml2SemanticsSuite:
       val xmiExport = new File(scenario, s"input/xmi/sparx/$model.xml")
       assert(xmiExport.exists(), s"$expected has no export to be translated from; expected $xmiExport")
 
-      assertTranslatesTo(expected, new File(outputRoot, s"${scenario.getName}/$model.owl"),
+      assertTranslatesTo(expected, new File(outputRoot, s"${scenario.getName}/$model"),
         Seq("-m", xmiExport.getPath) ++ xmiArguments)
     }
   }
@@ -93,7 +97,7 @@ class ScenarioSuite extends Uml2SemanticsSuite:
       val inputFiles = tsvFiles.map((flag, name) => flag -> new File(scenario, s"input/tsv/$name")).filter(_._2.exists())
       assert(inputFiles.nonEmpty, s"${scenario.getName}/input/tsv has none of ${tsvFiles.map(_._2).mkString(", ")}")
 
-      assertTranslatesTo(expected, new File(outputRoot, s"${scenario.getName}/tsv/${scenario.getName}.owl"),
+      assertTranslatesTo(expected, new File(outputRoot, s"${scenario.getName}/tsv/${scenario.getName}"),
         inputFiles.flatMap((flag, file) => Seq(flag, file.getPath)) ++ tsvArguments)
     }
   }

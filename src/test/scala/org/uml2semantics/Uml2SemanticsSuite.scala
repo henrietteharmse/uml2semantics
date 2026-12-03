@@ -68,21 +68,23 @@ abstract class Uml2SemanticsSuite extends FunSuite:
       s"$classesTsv, $attributesTsv, $enumerationsTsv, $enumerationValuesTsv or $xmi")
     assert(golden.exists(), s"Case '$caseName' has no golden; expected $golden")
 
-    val outputFile = new File(outputRoot, s"$caseName.rdf")
-    outputFile.getParentFile.mkdirs()
+    // -o takes a name, and the tool adds the extension of each file it writes.
+    val output = new File(outputRoot, caseName)
+    output.getParentFile.mkdirs()
 
     val arguments =
-      Seq("-i", ontologyIRI, "-p", prefix, "-o", outputFile.getPath) ++
+      Seq("-i", ontologyIRI, "-p", prefix, "-o", output.getPath) ++
         inputFiles.flatMap((flag, file) => Seq(flag, file.getPath)) ++
         extraArguments
 
     val result = translateFromArguments(arguments).getOrElse(
       fail(s"Case '$caseName': arguments could not be parsed: ${arguments.mkString(" ")}"))
 
-    assert(result.owlOntologyFile.isDefined, s"Case '$caseName' wrote no ontology: ${result.errors.mkString("\n")}")
+    val ontologyFile = result.owlOntologyFile.getOrElse(
+      fail(s"Case '$caseName' wrote no ontology: ${result.errors.mkString("\n")}"))
 
     OntologyAssertions.assertOntologiesEqual(
-      OntologyAssertions.loadOntology(outputFile),
+      OntologyAssertions.loadOntology(ontologyFile),
       OntologyAssertions.loadOntology(golden))
 
     result

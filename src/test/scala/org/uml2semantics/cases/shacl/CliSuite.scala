@@ -2,16 +2,16 @@ package org.uml2semantics.cases.shacl
 
 import org.apache.jena.rdf.model.Model
 import org.apache.jena.riot.RDFDataMgr
-import org.uml2semantics.diagnostics.DiagnosticCode.ShapesGraphSaveFailed
+import org.uml2semantics.diagnostics.DiagnosticCode.{OntologySaveFailed, ShapesGraphSaveFailed}
 import org.uml2semantics.diagnostics.DiagnosticSeverity.Error
-import org.uml2semantics.{TranslationResult, Uml2SemanticsSuite, shapesFileFor, translateFromArguments}
+import org.uml2semantics.{TranslationResult, Uml2SemanticsSuite, ontologyFileFor, shapesFileFor, translateFromArguments}
 
 import java.io.File
 import java.nio.file.Files
 
 /**
- * Cases for the command line surface of SHACL generation: what `-g` selects and what the shapes
- * file is called. They follow the "Command line" section of `docs/specs/shacl-shapes.md`.
+ * Cases for the command line surface of what is written: what `-o` names, and what `-g` selects.
+ * They follow the "Command line" section of `docs/specs/shacl-shapes.md`.
  *
  * None of them looks at shapes. They only ask that the shapes file is Turtle that can be read, and
  * that it declares its prefixes (rule 2), so they hold whatever the later layers write into it.
@@ -22,100 +22,132 @@ class CliSuite extends Uml2SemanticsSuite:
   private val outputDirectory = new File("test-output/cases/shacl/cli")
 
   /**
-   * Translates the one-class fixture to `<outputName>` in a directory of its own, emptied first so
-   * that a file left by an earlier run cannot stand in for one this run should have written.
+   * Translates the one-class fixture under the name `<outputName>` in a directory of its own,
+   * emptied first so that a file left by an earlier run cannot stand in for one this run should
+   * have written. Returns the directory, so a case can say which files it expects there.
    */
   private def translateTo(testDirectory: String, outputName: String,
                           extraArguments: String*): (File, Option[TranslationResult]) =
     val directory = new File(outputDirectory, testDirectory)
     directory.mkdirs()
     Option(directory.listFiles()).toSeq.flatten.foreach(_.delete())
-    val ontologyFile = new File(directory, outputName)
     val arguments = Seq("-i", ontologyIRI, "-p", ontologyPrefix, "-c", classesTsv,
-      "-o", ontologyFile.getPath) ++ extraArguments
-    (ontologyFile, translateFromArguments(arguments))
+      "-o", new File(directory, outputName).getPath) ++ extraArguments
+    (directory, translateFromArguments(arguments))
 
   private def parsed(result: Option[TranslationResult]): TranslationResult =
     result.getOrElse(fail("Arguments should have parsed"))
 
   private def loadShapesGraph(file: File): Model = RDFDataMgr.loadModel(file.getPath)
 
-  test("without -g only the ontology is written") {
-    val (ontologyFile, result) = translateTo("default", "default.owl")
+  private def filesIn(directory: File): Set[String] =
+    Option(directory.list()).toSeq.flatten.toSet
+
+  test("without -g the ontology and the shapes file are both written") {
+    val (directory, result) = translateTo("default", "default")
 
     assertNoDiagnostics(parsed(result))
-    assertEquals(parsed(result).owlOntologyFile, Some(ontologyFile))
-    assertEquals(parsed(result).shaclShapesFile, None)
-    assert(ontologyFile.exists(), "The ontology should have been written")
-    assert(!shapesFileFor(ontologyFile).exists(), "No shapes file should have been written")
-  }
-
-  test("-g owl,shacl writes the ontology and the shapes file") {
-    val (ontologyFile, result) = translateTo("both", "both.owl", "-g", "owl,shacl")
-
-    assertNoDiagnostics(parsed(result))
-    assertEquals(parsed(result).owlOntologyFile, Some(ontologyFile))
-    assertEquals(parsed(result).shaclShapesFile, Some(new File(ontologyFile.getParentFile, "both-shape.ttl")))
-    assert(ontologyFile.exists(), "The ontology should have been written")
+    assertEquals(parsed(result).owlOntologyFile, Some(new File(directory, "default.owl")))
+    assertEquals(parsed(result).shaclShapesFile, Some(new File(directory, "default-shape.ttl")))
+    assertEquals(filesIn(directory), Set("default.owl", "default-shape.ttl"))
     loadShapesGraph(parsed(result).shaclShapesFile.get)
   }
 
-  test("-g shacl writes the shapes file only, still named after -o") {
-    val (ontologyFile, result) = translateTo("shacl-only", "shacl-only.owl", "-g", "shacl")
+  test("-g owl,shacl writes the ontology and the shapes file") {
+    val (directory, result) = translateTo("both", "both", "-g", "owl,shacl")
+
+    assertNoDiagnostics(parsed(result))
+    assertEquals(parsed(result).owlOntologyFile, Some(new File(directory, "both.owl")))
+    assertEquals(parsed(result).shaclShapesFile, Some(new File(directory, "both-shape.ttl")))
+    assertEquals(filesIn(directory), Set("both.owl", "both-shape.ttl"))
+  }
+
+  test("-g shacl writes the shapes file only") {
+    val (directory, result) = translateTo("shacl-only", "shacl-only", "-g", "shacl")
 
     assertNoDiagnostics(parsed(result))
     assertEquals(parsed(result).owlOntologyFile, None)
-    assertEquals(parsed(result).shaclShapesFile,
-      Some(new File(ontologyFile.getParentFile, "shacl-only-shape.ttl")))
-    assert(!ontologyFile.exists(), "No ontology should have been written")
+    assertEquals(parsed(result).shaclShapesFile, Some(new File(directory, "shacl-only-shape.ttl")))
+    assertEquals(filesIn(directory), Set("shacl-only-shape.ttl"))
     loadShapesGraph(parsed(result).shaclShapesFile.get)
   }
 
   test("-g owl writes the ontology only") {
-    val (ontologyFile, result) = translateTo("owl-only", "owl-only.owl", "-g", "owl")
+    val (directory, result) = translateTo("owl-only", "owl-only", "-g", "owl")
 
     assertNoDiagnostics(parsed(result))
-    assertEquals(parsed(result).owlOntologyFile, Some(ontologyFile))
+    assertEquals(parsed(result).owlOntologyFile, Some(new File(directory, "owl-only.owl")))
     assertEquals(parsed(result).shaclShapesFile, None)
-    assert(!shapesFileFor(ontologyFile).exists(), "No shapes file should have been written")
+    assertEquals(filesIn(directory), Set("owl-only.owl"))
   }
 
   test("the values of -g are read in any case and any order") {
-    val (ontologyFile, result) = translateTo("any-case", "any-case.owl", "--generate", "SHACL,Owl")
+    val (directory, result) = translateTo("any-case", "any-case", "--generate", "SHACL,Owl")
 
     assertNoDiagnostics(parsed(result))
-    assertEquals(parsed(result).owlOntologyFile, Some(ontologyFile))
-    assertEquals(parsed(result).shaclShapesFile, Some(shapesFileFor(ontologyFile)))
+    assertEquals(filesIn(directory), Set("any-case.owl", "any-case-shape.ttl"))
   }
 
   test("a value of -g that is not listed fails argument parsing") {
-    assertEquals(translateTo("invalid", "invalid.owl", "-g", "owl,turtle")._2, None)
+    assertEquals(translateTo("invalid", "invalid", "-g", "owl,turtle")._2, None)
   }
 
   test("shex is not accepted yet") {
-    assertEquals(translateTo("shex", "shex.owl", "-g", "shex")._2, None)
+    assertEquals(translateTo("shex", "shex", "-g", "shex")._2, None)
   }
 
-  test("the shapes file takes the place of the last extension, whatever it is") {
-    assertEquals(shapesFileFor(new File("out/employer.owl")), new File("out/employer-shape.ttl"))
-    assertEquals(shapesFileFor(new File("employer.rdf")), new File("employer-shape.ttl"))
-    assertEquals(shapesFileFor(new File("employer")), new File("employer-shape.ttl"))
-    assertEquals(shapesFileFor(new File("employer.v2.owl")), new File("employer.v2-shape.ttl"))
+  test("the name of each file is made from the name given with -o") {
+    assertEquals(ontologyFileFor("employer"), new File("employer.owl"))
+    assertEquals(shapesFileFor("employer"), new File("employer-shape.ttl"))
+    assertEquals(ontologyFileFor("out/employer"), new File("out/employer.owl"))
+    assertEquals(shapesFileFor("out/employer"), new File("out/employer-shape.ttl"))
   }
 
-  test("a leading dot does not start an extension") {
-    assertEquals(shapesFileFor(new File("out/.employer")), new File("out/.employer-shape.ttl"))
+  test("nothing is removed from the name, so a dot in it stays") {
+    assertEquals(ontologyFileFor("employer.v2"), new File("employer.v2.owl"))
+    assertEquals(shapesFileFor("employer.v2"), new File("employer.v2-shape.ttl"))
+    assertEquals(ontologyFileFor("employer.owl"), new File("employer.owl.owl"))
+    assertEquals(shapesFileFor("employer.owl"), new File("employer.owl-shape.ttl"))
   }
 
-  test("the shapes file is named after an ontology file with another extension") {
-    val (ontologyFile, result) = translateTo("rdf-extension", "employer.rdf", "-g", "owl,shacl")
+  test("a name that ends in an extension is used as it is") {
+    val (directory, result) = translateTo("with-extension", "employer.owl")
 
-    assertEquals(parsed(result).shaclShapesFile, Some(new File(ontologyFile.getParentFile, "employer-shape.ttl")))
-    assert(parsed(result).shaclShapesFile.get.exists(), "The shapes file should have been written")
+    assertNoDiagnostics(parsed(result))
+    assertEquals(filesIn(directory), Set("employer.owl.owl", "employer.owl-shape.ttl"))
+  }
+
+  test("--output is the long form of -o") {
+    val directory = new File(outputDirectory, "long-form")
+    directory.mkdirs()
+    Option(directory.listFiles()).toSeq.flatten.foreach(_.delete())
+
+    val result = parsed(translateFromArguments(Seq("-i", ontologyIRI, "-p", ontologyPrefix, "-c", classesTsv,
+      "--output", new File(directory, "long-form").getPath)))
+
+    assertNoDiagnostics(result)
+    assertEquals(filesIn(directory), Set("long-form.owl", "long-form-shape.ttl"))
+  }
+
+  test("--ontology, the long form of -o in earlier versions, fails argument parsing") {
+    assertEquals(translateFromArguments(Seq("-i", ontologyIRI, "-p", ontologyPrefix, "-c", classesTsv,
+      "--ontology", new File(outputDirectory, "earlier/earlier.owl").getPath)), None)
+  }
+
+  test("-o is required, whatever -g selects") {
+    assertEquals(translateFromArguments(Seq("-i", ontologyIRI, "-p", ontologyPrefix, "-c", classesTsv,
+      "-g", "shacl")), None)
+  }
+
+  test("a name that is empty or names a directory fails argument parsing") {
+    assertEquals(translateFromArguments(Seq("-i", ontologyIRI, "-p", ontologyPrefix, "-c", classesTsv,
+      "-o", "")), None)
+    assertEquals(translateFromArguments(Seq("-i", ontologyIRI, "-p", ontologyPrefix, "-c", classesTsv,
+      "-o", s"$outputDirectory/")), None)
   }
 
   test("the shapes file declares the SHACL prefixes and the ontology prefix") {
-    val (_, result) = translateTo("prefixes", "prefixes.owl", "-g", "shacl")
+    val (_, result) = translateTo("prefixes", "prefixes", "-g", "shacl")
     val shapesGraph = loadShapesGraph(parsed(result).shaclShapesFile.get)
 
     assertEquals(shapesGraph.getNsPrefixURI("sh"), "http://www.w3.org/ns/shacl#")
@@ -126,7 +158,7 @@ class CliSuite extends Uml2SemanticsSuite:
   }
 
   test("the shapes file declares a prefix given with -x, without losing the SHACL prefixes") {
-    val (_, result) = translateTo("extra-prefix", "extra-prefix.owl",
+    val (_, result) = translateTo("extra-prefix", "extra-prefix",
       "-g", "shacl", "-x", "dct:http://purl.org/dc/terms/")
     val shapesGraph = loadShapesGraph(parsed(result).shaclShapesFile.get)
 
@@ -135,15 +167,26 @@ class CliSuite extends Uml2SemanticsSuite:
     assertEquals(shapesGraph.getNsPrefixURI("sh"), "http://www.w3.org/ns/shacl#")
   }
 
-  test("a shapes file that cannot be written is reported, not thrown") {
-    // A regular file where the output directory should be, so nothing can be written below it.
-    val blocker = new File(outputDirectory, "blocker")
+  /** A regular file where the output directory should be, so nothing can be written below it. */
+  private def blocker: File =
+    val file = new File(outputDirectory, "blocker")
     outputDirectory.mkdirs()
-    if !blocker.exists() then Files.createFile(blocker.toPath)
+    if !file.exists() then Files.createFile(file.toPath)
+    file
 
+  test("a shapes file that cannot be written is reported, not thrown") {
     val result = parsed(translateFromArguments(Seq("-i", ontologyIRI, "-p", ontologyPrefix, "-c", classesTsv,
-      "-o", new File(blocker, "unwritable.owl").getPath, "-g", "shacl")))
+      "-o", new File(blocker, "unwritable").getPath, "-g", "shacl")))
 
     assertDiagnostics(result, Error -> ShapesGraphSaveFailed)
+    assertEquals(result.shaclShapesFile, None)
+  }
+
+  test("when neither file can be written, each is reported") {
+    val result = parsed(translateFromArguments(Seq("-i", ontologyIRI, "-p", ontologyPrefix, "-c", classesTsv,
+      "-o", new File(blocker, "unwritable").getPath)))
+
+    assertDiagnostics(result, Error -> OntologySaveFailed, Error -> ShapesGraphSaveFailed)
+    assertEquals(result.owlOntologyFile, None)
     assertEquals(result.shaclShapesFile, None)
   }

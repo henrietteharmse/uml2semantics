@@ -7,6 +7,10 @@ import org.uml2semantics.model.PrefixNamespace
 
 import java.io.File
 
+/**
+ * What the command line asks for. `output` is the name the files are written under, without an
+ * extension: `ontologyFileFor` and `shapesFileFor` make the name of each file from it.
+ */
 case class InputParameters(classesTsv: Option[File] = None,
                            attributesTsv: Option[File] = None,
                            enumerationsTsv: Option[File] = None,
@@ -15,8 +19,8 @@ case class InputParameters(classesTsv: Option[File] = None,
                            overrides: String = "TSV",
                            globalDisjointness: Boolean = true,
                            generateEnumerationValues: Boolean = true,
-                           owlOntologyFile: Option[File] = None,
-                           generate: Set[Output] = Set(Output.OWL),
+                           output: Option[String] = None,
+                           generate: Set[Output] = Set(Output.OWL, Output.SHACL),
                            ontologyIRI: String = "https://uml2semantics.com/ontology",
                            ontologyPrefix: String = "uml2ont:https://uml2semantics.com/ontology/",
                            prefixes: Seq[String] = PrefixNamespace.predefinedPrefixNamespacesAsStrings())

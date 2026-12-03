@@ -1,10 +1,12 @@
 # SHACL specification: shapes for a UML class diagram
 
 **Status: in progress.** The first layer of the [implementation order](#implementation-order) is
-implemented: `-g`, the name of the shapes file, and a shapes file that declares its prefixes
-(rule 2). The file holds no shapes yet, so rules 3 to 34 are still proposed, and the points under
-[Still open](#still-open) are unanswered. This document specifies what a second writer produces
-from the same model as the ontology: a [SHACL](https://www.w3.org/TR/shacl/) shapes graph.
+implemented: `-o` and `-g`, the names of the two files, and a shapes file that declares its
+prefixes (rule 2). The file holds no shapes yet, so rules 3 to 34 are still proposed. Rule 26,
+the reading of `-o` and the default of `-g` were decided on 2026-12-03. The points under
+[Still open](#still-open) are unanswered. This document specifies
+what a second writer produces from the same model as the ontology: a
+[SHACL](https://www.w3.org/TR/shacl/) shapes graph.
 
 The ontology says what the classes of a diagram *mean*. The shapes graph says what data about
 them must *look like*, so that a data graph can be checked against the diagram: every attribute
@@ -28,26 +30,34 @@ are the usual ones.
 
 | Flag | Meaning |
 |------|---------|
-| `-g`, `--generate` | What to write: a comma-separated list of `owl` and `shacl`. Defaults to `owl`. |
+| `-o`, `--output` | The name of the files to write, without an extension. Required. |
+| `-g`, `--generate` | What to write: a comma-separated list of `owl` and `shacl`. Defaults to both. |
 
-- **Default.** Without `-g` the tool writes what it writes today, the ontology and nothing else.
-  `-g owl,shacl` writes both, and `-g shacl` writes the shapes graph only.
+- **The name.** `-o` no longer names the ontology file. It gives one name, and the tool makes the
+  name of each file from it: `.owl` is added for the ontology and `-shape.ttl` for the shapes
+  graph. The name may include a directory. Nothing is removed from it, so a dot in the name
+  stays.
+
+  | `-o` | Ontology file | Shapes file |
+  |------|---------------|-------------|
+  | `employer` | `employer.owl` | `employer-shape.ttl` |
+  | `out/employer` | `out/employer.owl` | `out/employer-shape.ttl` |
+  | `employer.v2` | `employer.v2.owl` | `employer.v2-shape.ttl` |
+  | `employer.owl` | `employer.owl.owl` | `employer.owl-shape.ttl` |
+
+  The last row is what a command line written for an earlier version gives. See
+  [Still open](#still-open). The long form `--ontology` is gone, and a command line that uses it
+  is rejected when the arguments are parsed.
+
+  A name that is empty, or that ends in a directory separator, is rejected when the arguments are
+  parsed, because it names a directory and no file.
+
+  The ontology is written as RDF/XML, as before. The extension never chose the format.
+- **Default.** Without `-g` the tool writes both files. `-g owl` writes the ontology only, and
+  `-g shacl` writes the shapes graph only. `-o` is required in each case.
 - **Values.** They are read case-insensitively and in any order. A value that is not listed is
   rejected when the arguments are parsed, as an invalid `--overrides` value is. `shex` is the
   value a later ShEx writer would add. It is not accepted yet.
-- **The shapes file.** `-o` keeps its meaning: it names the ontology file, extension included. The
-  shapes file is named after it. The last extension of the file name is removed, whatever it is,
-  and `-shape.ttl` is added. The file is written to the same directory.
-
-  | `-o` | Shapes file |
-  |------|-------------|
-  | `out/employer.owl` | `out/employer-shape.ttl` |
-  | `employer.rdf` | `employer-shape.ttl` |
-  | `employer` | `employer-shape.ttl` |
-  | `employer.v2.owl` | `employer.v2-shape.ttl` |
-
-  The documentation will use `.owl` for ontologies from now on. `-o` stays required with
-  `-g shacl`, because it is what names the shapes file.
 - **`-i`** names the ontology. The shapes graph is not given an IRI (rule 1), so `-i` has no
   effect on it.
 - **`-p` and `-x`** decide IRIs in the model, and so in both files.
@@ -64,7 +74,7 @@ What of SHACL the translation uses, and for what:
 
 | SHACL | Section | Used for |
 |-------|---------|----------|
-| `sh:NodeShape`, `sh:targetClass` | §2.1.3.2 | A class, an enumeration |
+| `sh:NodeShape`, `sh:targetClass` | §2.1.3.2 | A class and its descendants, an enumeration |
 | `sh:property`, `sh:path` | §2.3 | An attribute |
 | `sh:name`, `sh:description` | §2.3.2.1 | The label and the definition of an attribute |
 | `sh:datatype` | §4.1.2 | An attribute typed by a supported datatype |
@@ -96,7 +106,8 @@ other than the default, and all of SHACL-SPARQL.
 
 4. **A class becomes a node shape that targets it.** The IRI of the shape is the IRI of the class
    followed by `Shape`, and the shape has the class as its `sh:targetClass`. This is the naming
-   the SHACL specification uses in its own examples: `ex:PersonShape` for `ex:Person`.
+   the SHACL specification uses in its own examples: `ex:PersonShape` for `ex:Person`. Rule 26
+   adds the descendants of the class as targets.
 5. **Label and definition.** The shape carries the label of the class as `rdfs:label` and, when
    the class has one, its definition as `rdfs:comment`.
 6. **Every class gets a shape**, including one without attributes and one built on the fly. A
@@ -169,10 +180,29 @@ other than the default, and all of SHACL-SPARQL.
 
 ### Generalization
 
-26. **A generalization writes nothing.** SHACL takes the class hierarchy from the data graph: a
-    node is a focus node of the shape of `Person` when it is typed `Employee` *and the data graph
-    says that `Employee` is a subclass of `Person`* (§1.1, §2.1.3.2). `sh:class` is decided the
-    same way. See [Validating](#validating) for what this asks of the data graph.
+26. **The shape of a class also targets every descendant of the class.** It has one
+    `sh:targetClass` for the class and one for each class of the model below it, at any depth.
+    With `Employee` a child of `Person`, and `Manager` a child of `Employee`:
+
+    ```turtle
+    ex:PersonShape   sh:targetClass ex:Person , ex:Employee , ex:Manager .
+    ex:EmployeeShape sh:targetClass ex:Employee , ex:Manager .
+    ex:ManagerShape  sh:targetClass ex:Manager .
+    ```
+
+    A person is validated against the shape of `Person`. An employee is validated against the
+    shape of `Employee` and the shape of `Person`, and a manager against all three. This holds
+    whatever the data graph says about the hierarchy. SHACL by itself takes the hierarchy from
+    the data graph (§1.1, §2.1.3.2): without these targets, a node typed `Employee` reaches the
+    shape of `Person` only when the data graph also says that `Employee` is a subclass of
+    `Person`.
+
+    The targets of a shape are a set of nodes (§2.1.3), so a node that several targets select,
+    as happens when the data graph does hold the hierarchy, is validated against the shape once.
+    A class with several parents is a target of the shape of each of its ancestors. The shape of
+    an enumeration (rule 22) is not affected, because an enumeration has no descendants.
+
+    `sh:class` is not changed by this rule. See [Validating](#validating).
 
 A generalization set is written on the shape of its parent:
 
@@ -225,7 +255,7 @@ written against a base because they are not valid as prefixed names.
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
 
 emp:PersonShape a sh:NodeShape ;
-  sh:targetClass emp:Person ;
+  sh:targetClass emp:Person , emp:Employee , emp:Employer ;
   rdfs:label "Person" ;
   rdfs:comment "A human being." ;
   sh:property [ sh:path <#Person/name> ;
@@ -293,33 +323,41 @@ emp:PaymentScheduleShape a sh:NodeShape ;
   sh:xone ( [ sh:class emp:PaymentSchedule ] [ sh:class emp:Person ] [ sh:class emp:Renumeration ] ) .
 ```
 
-`Employer` and `Employee` are children of `Person` in a generalization set that is incomplete and
-overlapping, as every generalization set read from TSV is, so rule 30 applies and the shape of
-`Person` has no constraint for it. The last shape is rule 32. `Employer` and `Employee` have a
-parent and are not in it.
+`Employer` and `Employee` are children of `Person`, so the shape of `Person` targets them too
+(rule 26). Their generalization set is incomplete and overlapping, as every generalization set
+read from TSV is, so rule 30 applies and the shape of `Person` has no constraint for it. The last
+shape is rule 32. `Employer` and `Employee` have a parent and are not in it.
 
 This graph was checked with the SHACL validator of Apache Jena 5.3.0, the version the build
 already depends on, against a data graph with faults against a multiplicity, a class type, the
 enumeration, the hierarchy and default disjointness. Each fault was reported and nothing else
-was.
+was. The fault against the hierarchy, an `Employee` without a `name`, was reported with and
+without the `rdfs:subClassOf` triples in the data graph, once each time.
 
 ## Validating
 
-Rule 26 leaves the class hierarchy to the data graph. A data graph that types a node `Employee`
-and does not say that `Employee` is a subclass of `Person` is not checked against the shape of
-`Person` at all: the node may lack a `name` and still conform. Nothing reports this. It was
-confirmed with the second example of §2.1.3.2, which conforms as soon as its `rdfs:subClassOf`
-triple is removed.
+Rule 26 makes the targets of the shapes independent of the data graph. A node typed `Employee`
+is validated against the shape of `Person` whether or not the data graph says that `Employee` is
+a subclass of `Person`.
 
-So the data graph has to hold the generalizations of the diagram. The ontology the tool writes
-holds them, as `rdfs:subClassOf` triples, and validating the data together with that ontology is
-the intended use. The same triples are what makes `sh:class emp:Person` accept an `Employee`, and
-what makes rules 27 to 29 and 32 see an instance of a grandchild as an instance of the child.
+`sh:class` still takes the hierarchy from the data graph. Where the data graph does not hold the
+generalizations of the diagram:
+
+| Rule | What happens | Noticed? |
+|------|--------------|----------|
+| 14, an attribute typed `Person` whose value is typed `Employee` | The value is reported, although the diagram allows it | Yes, a result that should not be there |
+| 27 and 28, a node typed by a grandchild only | The node is reported as an instance of no child | Yes, a result that should not be there |
+| 29, a node typed by a descendant of each of two disjoint children | Nothing is reported | No |
+| 32, a node typed by a descendant of each of two unrelated classes | Nothing is reported. The shape of rule 32 targets the classes at the top only, so the node is not even a focus node of it | No |
+
+So a data graph with class-typed attributes or generalization sets is still best validated
+together with the generalizations. The ontology the tool writes holds them, as
+`rdfs:subClassOf` triples.
 
 The ontology also types every value of an enumeration, which rule 22 then checks and finds in
 order.
 
-Whether the shapes graph should instead carry the hierarchy itself is the first point under
+Whether `sh:class` should be made independent of the data graph as well is the first point under
 [Still open](#still-open).
 
 ## Diagnostics
@@ -365,7 +403,7 @@ An example is adapted in two ways, and only these:
 | §4.2.1, `sh:minCount` | `Person` with `name [1,*]`, untyped | `ex:Bob` |
 | §4.2.2, `sh:maxCount` | `Person` with `birthDate [0,1]`, untyped | None. The example conforms. |
 | §4.8.3, `sh:in` | `Pony` with `color: Color [0,*]`, and the enumeration `Color` with the values `ex:Pink` and `ex:Purple` | None for `ex:RainbowPony`. A second pony with another colour is added, and is reported. |
-| §2.1.3.2, second example | `Person` with a mandatory attribute, and its child `Doctor` | `ex:Who`, a `Doctor`, is checked as a `Person`. `ex:House` is not a target. A variant without the `rdfs:subClassOf` triple pins what [Validating](#validating) describes. |
+| §2.1.3.2, second example | `Person` with a mandatory attribute, and its child `Doctor` | `ex:Who`, a `Doctor`, is checked as a `Person`. `ex:House` is not a target. A variant without the `rdfs:subClassOf` triple gives the same results (rule 26). |
 
 Every row was run with that validator before this document was finished, on shapes written by
 hand as the rules predict them, as were the patterns of rules 13, 22, 27 to 29 and 32. All gave
@@ -385,7 +423,9 @@ Rules with no example in the specification get cases of their own:
   state the constraints.
 - **Default disjointness** (rule 32), with and without `--no-global-disjointness`.
 - **`ShapeIRIConflict`** (rule 8).
-- **The command line**: each value of `-g`, an invalid value, and the name of the shapes file.
+- **The command line**: no `-g`, each value of `-g`, an invalid value, the names of both files
+  for each row of the table under [Command line](#command-line), a name that is rejected, and
+  the long forms `--output` and `--ontology`.
 
 Each scenario also gets an expected shapes graph beside its expected ontology, captured and
 reviewed as the expected ontologies are.
@@ -394,8 +434,14 @@ reviewed as the expected ontologies are.
 
 One layer at a time, each with its cases:
 
-1. The command line: `-g`, the name of the shapes file, the result, and a writer that writes an
-   empty shapes graph.
+1. The command line: `-o`, `-g`, the names of the two files, the result, and a writer that writes
+   an empty shapes graph.
+
+   This layer was implemented before decisions 6 and 7, and brought in line with them in a step
+   of its own: `-o`, `--output` as a name, the two file names made from it, and both files by
+   default. That step also changed whatever passed `-o`: the helpers of the test suites, the
+   examples in `README.md`, `runTest.sh` and `examples/dcat2`. The blog post describes version
+   0.0.3 and stays as it is.
 2. Classes, attributes, attribute types and multiplicity (rules 1 to 20), with the cases taken
    from the SHACL specification.
 3. Enumerations (rules 21 to 25).
@@ -405,7 +451,8 @@ One layer at a time, each with its cases:
 
 ## Decisions
 
-Proposed on 2026-11-28 with this document. None has been confirmed.
+Proposed on 2026-11-28 with this document. A decision that names a date has been confirmed on
+that date. The others have not.
 
 1. **A shape of its own, not the class as a shape.** SHACL also lets a class be its own shape
    (§2.1.3.3), which needs no second IRI. It was not chosen because it says of an IRI that may be
@@ -417,31 +464,49 @@ Proposed on 2026-11-28 with this document. None has been confirmed.
    pointing at the shape of rule 22 would write each list once. The list is repeated instead
    because a result then names `sh:in` and the offending value, and because tools that build
    forms read the choices from the property shape.
-4. **The hierarchy is left to the data graph** (rule 26), as SHACL intends. See the first point
-   below.
+4. **The shapes carry the hierarchy as targets** (rule 26). Decided on 2026-12-03: an employee
+   is validated against the shape of `Employee` and the shape of `Person` without help from the
+   data graph. The first proposal left the hierarchy to the data graph, as SHACL intends, and a
+   node typed `Employee` alone then escaped the shape of `Person` without any report.
+
+   `sh:node` from the shape of the child to the shape of the parent was the other way to write it,
+   and reads more like a generalization. It was not chosen because of what it reports. A missing
+   `name` is reported as a failure of `sh:node` on the node, without the path. A manager with a
+   fault against the shape of `Person` and another against the shape of `Employee` gets one such
+   result for both. And when the data graph does hold the hierarchy, a fault is reported both
+   ways, with its path and as a failure of `sh:node`. The price of targets is that the hierarchy
+   is written twice, in the ontology and here, and that the shape of a class high in a large
+   hierarchy has a long list of targets.
 5. **Default disjointness is one shape** (rule 32).
+6. **`-o` is a name, not a file.** Decided on 2026-12-03. The first proposal kept `-o` as the
+   ontology file, extension included, and made the name of the shapes file from it by replacing
+   the extension. Now neither file is named after the other. The postfix stays `-shape.ttl`. The
+   letter `-o` was kept, with `--output` as its long form. The price is that every existing
+   command line changes, and that one left unchanged is not rejected: it writes
+   `employer.owl.owl`.
+7. **Both files by default.** Decided on 2026-12-03. The first proposal defaulted to `owl`, so
+   that existing command lines wrote what they wrote. They change with decision 6 anyway.
 
 ## Still open
 
-1. **Whether shapes should carry the hierarchy themselves.** As specified, data validated without
-   the generalizations is checked less than the diagram asks, and nothing says so. The
-   alternative is to give the shape of a class one `sh:targetClass` per descendant as well. A
-   focus node is still checked once, so nothing is reported twice, and an `Employee` is checked
-   as a `Person` whatever the data graph holds. `sh:class` would still need the triples, but
-   fails loudly without them. The cost is a hierarchy written twice, once in the ontology and
-   once as targets.
-2. **The reading of `-o`.** This document keeps `-o` as the name of the ontology file and derives
-   the name of the shapes file from it. The other reading is that `-o` becomes a name without an
-   extension, to which the tool adds `.owl` and `-shape.ttl`. That would change every existing
-   command line.
-3. **The default of `-g`.** `owl`, so that existing command lines write what they wrote. Writing
-   both by default is the alternative.
-4. **Whether an untyped attribute should exclude literals.** The ontology makes it an object
+1. **Whether `sh:class` should be independent of the data graph too.** Rule 26 settles the
+   targets of the shapes of classes. `sh:class` in rules 14, 27 to 29 and 32, and the targets of
+   the shape of rule 32, still need the `rdfs:subClassOf` triples, with the effects listed under
+   [Validating](#validating). The alternative is to write, for a
+   class with descendants, `sh:or ( [ sh:class ex:Employee ] [ sh:class ex:Manager ]
+   [ sh:class ex:Person ] )` in place of `sh:class ex:Person`. It was checked and accepts an
+   `Employee` without the triples. The cost is a longer shapes graph, and a result that names
+   `sh:or` and not `sh:class`.
+2. **Whether an untyped attribute should exclude literals.** The ontology makes it an object
    property. Rule 16 says nothing about its values, so a literal conforms to the shape and
    contradicts the ontology. `sh:nodeKind sh:BlankNodeOrIRI` would align the two.
-5. **Whether the shapes graph should name itself.** Rule 1 gives it no IRI and no
+3. **Whether the shapes graph should name itself.** Rule 1 gives it no IRI and no
    `owl:imports` of the ontology. The stub of the writer takes a shapes graph IRI, which suggests
    one was intended.
-6. **Whether default disjointness belongs in the shapes graph at all.** Rule 32 follows the
+4. **Whether default disjointness belongs in the shapes graph at all.** Rule 32 follows the
    ontology. It reports any node typed by two unrelated classes of the diagram, which data
    gathered from several sources may well contain.
+5. **Whether a name that ends in an extension should be reported.** A command line written for
+   an earlier version passes `-o employer.owl` and now gets `employer.owl.owl` without a word. A
+   warning for a name that ends in `.owl`, `.rdf` or `.ttl` would say so. It would also be given
+   to someone who wants that name.

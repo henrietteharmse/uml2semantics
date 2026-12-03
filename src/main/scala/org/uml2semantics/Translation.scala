@@ -28,15 +28,16 @@ case class TranslationResult(owlOntologyFile: Option[File],
 private val translationLogger = Logger("Translation")
 
 /**
- * The SHACL shapes file that goes with an ontology file: the last extension of the file name is
- * removed, whatever it is, and `-shape.ttl` is added, in the same directory. So `employer.owl`
- * gives `employer-shape.ttl`. A leading dot does not start an extension.
+ * The ontology file for the name given with `-o`: `.owl` is added, so `out/employer` gives
+ * `out/employer.owl`. Nothing is removed from the name, so a dot in it stays.
  */
-def shapesFileFor(owlOntologyFile: File): File =
-  val name = owlOntologyFile.getName
-  val extensionAt = name.lastIndexOf('.')
-  val baseName = if extensionAt > 0 then name.substring(0, extensionAt) else name
-  new File(owlOntologyFile.getParentFile, s"$baseName-shape.ttl")
+def ontologyFileFor(output: String): File = new File(s"$output.owl")
+
+/**
+ * The SHACL shapes file for the name given with `-o`: `-shape.ttl` is added, so `out/employer`
+ * gives `out/employer-shape.ttl`. Nothing is removed from the name, so a dot in it stays.
+ */
+def shapesFileFor(output: String): File = new File(s"$output-shape.ttl")
 
 /**
  * Runs the translation described by `input`, returning what was produced and what went wrong.
@@ -85,7 +86,10 @@ def translate(input: InputParameters): TranslationResult =
   // give it its values.
   ReaderHelper.reportEnumerationsWithoutValues(diagnostics)
 
-  val writtenFile = input.owlOntologyFile.filter(_ => input.generate.contains(Output.OWL)).flatMap { owlOntologyFile =>
+  // Each file is named from -o alone, so neither depends on the other being written. One file
+  // failing to be written does not stop the other.
+  val writtenFile = input.output.filter(_ => input.generate.contains(Output.OWL)).flatMap { output =>
+    val owlOntologyFile = ontologyFileFor(output)
     val owlWriter = new UML2OWLWriter(input.ontologyIRI,
       owlOntologyFile,
       ClassCache.getClasses,
@@ -98,11 +102,9 @@ def translate(input: InputParameters): TranslationResult =
     Option.when(!writerDiagnostics.exists(_.code == DiagnosticCode.OntologySaveFailed))(owlOntologyFile)
   }
 
-  // Named after the ontology file whether or not that file is written, so -o is what names it.
-  // One file failing to be written does not stop the other.
-  val writtenShapesFile = input.owlOntologyFile.filter(_ => input.generate.contains(Output.SHACL)).flatMap {
-    owlOntologyFile =>
-      val shapesFile = shapesFileFor(owlOntologyFile)
+  val writtenShapesFile = input.output.filter(_ => input.generate.contains(Output.SHACL)).flatMap {
+    output =>
+      val shapesFile = shapesFileFor(output)
       val shaclWriter = new UML2SHACLWriter(shapesFile,
         ClassCache.getClasses,
         AttributeCache.getAttributes,

@@ -5,7 +5,7 @@
 #-a "./src/test/resources/scenarios/employer/input/tsv/Attributes.tsv" \
 #-e "./src/test/resources/scenarios/employer/input/tsv/Enumerations.tsv" \
 #-n "./src/test/resources/scenarios/employer/input/tsv/EnumerationNamedValues.tsv" \
-#-o "./test-output/employer/employer.owl" \
+#-o "./test-output/employer/employer" \
 #-p "emp:http://uml2semantics.org/examples/employer#" \
 #-i "http://uml2semantics.org/examples/employer/v.0.1"
 
@@ -20,4 +20,5 @@ java -jar "$BASE_DIR/target/scala-3.6.3/uml2semantics.jar" \
 -i "https://uml2semantics.com/examples/du" \
 -x "foaf:http://xmlns.com/foaf/0.1/,vcard:http://www.w3.org/2006/vcard/ns#,dct:http://purl.org/dc/terms/,dctype:http://purl.org/dc/dcmitype/,dct:http://purl.org/dc/terms/,prov:http://www.w3.org/ns/prov#,skos:http://www.w3.org/2004/02/skos/core#,sdo:http://schema.org/" \
 --no-global-disjointness --no-enumeration-values \
--o "$BASE_DIR/src/test/resources/cases/xmi/DU-no-enum-no-disjoint.owl"
+-g owl \
+-o "$BASE_DIR/src/test/resources/cases/xmi/DU-no-enum-no-disjoint"

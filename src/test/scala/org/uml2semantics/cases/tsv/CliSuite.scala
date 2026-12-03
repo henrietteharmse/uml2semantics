@@ -17,11 +17,11 @@ import java.io.File
 class CliSuite extends Uml2SemanticsSuite:
 
   test("supplying no input at all is an error, not a silent empty ontology") {
-    val outputFile = new File("test-output/cases/tsv/cli/no-input.rdf")
-    outputFile.getParentFile.mkdirs()
+    val output = new File("test-output/cases/tsv/cli/no-input")
+    output.getParentFile.mkdirs()
 
     val result = translateFromArguments(
-      Seq("-i", ontologyIRI, "-p", ontologyPrefix, "-o", outputFile.getPath)).getOrElse(
+      Seq("-i", ontologyIRI, "-p", ontologyPrefix, "-o", output.getPath)).getOrElse(
       fail("Arguments should have parsed"))
 
     assertDiagnostics(result, Error -> NoInputSupplied)

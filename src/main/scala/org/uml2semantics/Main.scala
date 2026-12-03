@@ -45,12 +45,18 @@ val argParser =
         else failure(s"The file \"${o.get}\" does not exist.")
       )
       .text("A TSV file containing UML enumeration values"),
-    opt[Option[File]]('o', "ontology")
+    opt[String]('o', "output")
       .required()
-      .valueName("<owl-ontology-file>")
-      .action((a, c) => c.copy(owlOntologyFile = a))
-      .text("The OWL ontology file that will be written out. It also names the SHACL shapes file: the " +
-        "extension is replaced by -shape.ttl, so employer.owl gives employer-shape.ttl."),
+      .valueName("<name>")
+      .validate(name =>
+        if (name.isEmpty || name.endsWith("/") || name.endsWith(File.separator))
+          failure(s"Invalid value '$name' for --output. It must name the files to write, e.g. out/employer.")
+        else success
+      )
+      .action((a, c) => c.copy(output = Some(a)))
+      .text("The name of the files that will be written out, without an extension. The OWL ontology is " +
+        "written to <name>.owl and the SHACL shapes graph to <name>-shape.ttl, so out/employer gives " +
+        "out/employer.owl and out/employer-shape.ttl."),
     opt[Seq[String]]('g', "generate")
       .valueName("<owl>,<shacl>")
       .validate(values =>
@@ -61,7 +67,7 @@ val argParser =
       )
       .action((a, c) => c.copy(generate = a.flatMap(Output.fromString).toSet))
       .text("What to write, separated by commas: owl for the ontology, shacl for the SHACL shapes graph. " +
-        "If not specified, only the ontology is written."),
+        "If not specified, both are written."),
     opt[String]('i', "ontologyIRI")
       .required()
       .withFallback(() => "https://uml2semantics.com/ontology")

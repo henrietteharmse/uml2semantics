@@ -64,7 +64,8 @@ Readers populate global mutable caches rather than returning data:
 | `-e` | TSV enumerations file |
 | `-n` | TSV enumeration values file |
 | `-m` | XMI input file |
-| `-o` | Output OWL file (required) |
+| `-o` | Name of the files to write, without an extension (required): `<name>.owl` and `<name>-shape.ttl` |
+| `-g` | What to write: `owl`, `shacl` or both (the default) |
 | `-i` | Ontology IRI (required) |
 | `-p` | Ontology prefix as `name:iri` |
 | `-x` | Additional prefixes (comma-separated CURIEs) |

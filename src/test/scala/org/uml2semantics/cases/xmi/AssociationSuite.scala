@@ -159,9 +159,9 @@ class AssociationSuite extends Uml2SemanticsSuite with EnumerationAssertions:
     assertEquals(actual, expected.toSet)
 
   private def translateExample(xmiFile: String): TranslationResult =
-    val outputFile = new File("test-output/examples", new File(xmiFile).getName.replace(".xml", ".rdf"))
-    outputFile.getParentFile.mkdirs()
-    translateFromArguments(Seq("-i", ontologyIRI, "-p", ontologyPrefix, "-o", outputFile.getPath,
+    val output = new File("test-output/examples", new File(xmiFile).getName.stripSuffix(".xml"))
+    output.getParentFile.mkdirs()
+    translateFromArguments(Seq("-i", ontologyIRI, "-p", ontologyPrefix, "-o", output.getPath,
       "-m", s"src/test/resources/scenarios/$xmiFile")).getOrElse(fail(s"Could not translate $xmiFile"))
 
   private val isEmployedBy = Association("Employee", "isEmployedBy", "Employer", "[1,1]")
