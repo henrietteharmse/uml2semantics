@@ -1,0 +1,12 @@
+# Rule 25. This case is run with --no-enumeration-values, which leaves the values out of the
+# ontology. The shapes graph lists them all the same.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+ex:PaymentScheduleShape a sh:NodeShape ;
+  sh:targetClass ex:PaymentSchedule ;
+  rdfs:label "PaymentSchedule" ;
+  sh:in ( <http://example.com/ns#PaymentSchedule/Daily> <http://example.com/ns#PaymentSchedule/Monthly> <http://example.com/ns#PaymentSchedule/Weekly> ) .

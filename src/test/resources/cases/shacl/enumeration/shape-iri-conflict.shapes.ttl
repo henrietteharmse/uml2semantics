@@ -1,0 +1,20 @@
+# Rules 22 and 8. The shape of the enumeration Color would be ex:ColorShape, which is a class of
+# the diagram, so it is not written. The attribute typed by Color still lists the values, and
+# the class ColorShape gets its shape.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+ex:PonyShape a sh:NodeShape ;
+  sh:targetClass ex:Pony ;
+  rdfs:label "Pony" ;
+  sh:property [ sh:path ex:color ;
+                sh:name "color" ;
+                sh:in ( ex:Pink ex:Purple ) ] .
+
+ex:ColorShapeShape a sh:NodeShape ;
+  sh:targetClass ex:ColorShape ;
+  rdfs:label "ColorShape" ;
+  rdfs:comment "The outline of a colour." .

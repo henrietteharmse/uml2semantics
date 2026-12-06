@@ -1,0 +1,14 @@
+# Rules 22, 23 and 3. An enumeration becomes a node shape named after it, which targets it,
+# carries its label and its definition, and lists its values. The values are listed by IRI and
+# in the order of their IRIs, whatever order they were given in, and are not described.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+ex:PaymentScheduleShape a sh:NodeShape ;
+  sh:targetClass ex:PaymentSchedule ;
+  rdfs:label "PaymentSchedule" ;
+  rdfs:comment "The frequency at which an employee is paid." ;
+  sh:in ( <http://example.com/ns#PaymentSchedule/Daily> <http://example.com/ns#PaymentSchedule/Monthly> <http://example.com/ns#PaymentSchedule/Weekly> ) .

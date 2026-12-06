@@ -49,3 +49,10 @@ class SpecificationSuite extends ShapesSuite:
     assertDiagnostics(result, Warning -> BlankAttributeType)
     assertValidationResults("shacl/specification/max-count", result)
   }
+
+  test("§4.8.3: sh:in accepts a value of the enumeration and reports any other") {
+    val result = runShapesCase("shacl/specification/in")
+    assertNoDiagnostics(result)
+    assertValidationResults("shacl/specification/in", result,
+      ("ex:StormPony", "ex:color", "sh:InConstraintComponent"))
+  }

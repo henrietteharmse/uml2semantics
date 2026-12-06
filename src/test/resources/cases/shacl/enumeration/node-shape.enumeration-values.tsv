@@ -1,0 +1,4 @@
+Enumeration	Name	Curie	Definition
+PaymentSchedule	Weekly		Once a week.
+PaymentSchedule	Daily		Once a day.
+PaymentSchedule	Monthly		Once a month.

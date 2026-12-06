@@ -1,0 +1,10 @@
+# With no values to list, a status is recognised as an instance of a class is: by its type. The
+# status of the first task is typed as a Status. The status of the second is not.
+
+@prefix ex:  <http://example.com/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:Done a ex:Status .
+
+ex:First  a ex:Task ; ex:status ex:Done .
+ex:Second a ex:Task ; ex:status ex:Started .

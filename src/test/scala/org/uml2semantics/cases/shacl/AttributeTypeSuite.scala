@@ -7,8 +7,8 @@ import org.uml2semantics.diagnostics.DiagnosticSeverity.Warning
  * Cases for the type of an attribute: rules 13, 15 and 16 of `docs/specs/shacl-shapes.md`.
  *
  * A supported datatype (rule 12) and a class of the diagram (rule 14) are the examples of §4.1.2
- * and §4.1.1 of the SHACL specification, in `SpecificationSuite`. An enumeration (rule 17) is not
- * written yet.
+ * and §4.1.1 of the SHACL specification, in `SpecificationSuite`. An enumeration (rule 17) is in
+ * `EnumerationSuite`.
  */
 class AttributeTypeSuite extends ShapesSuite:
 

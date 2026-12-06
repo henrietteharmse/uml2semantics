@@ -1,11 +1,11 @@
 # SHACL specification: shapes for a UML class diagram
 
-**Status: in progress.** The first two layers of the [implementation order](#implementation-order)
-are implemented. The first is the command line: `-o` and `-g`, and the names of the two files. The
-second is a node shape for every class, with a property shape for each of its attributes, typed
-and counted (rules 1 to 20). Rule 17 is not part of it: an attribute typed by an enumeration is
-counted, and its values are not constrained until enumerations are written. Rules 21 to 32 are
-still proposed. Rule 26, the reading of `-o` and the default of `-g` were decided on 2026-12-03.
+**Status: in progress.** The first three layers of the
+[implementation order](#implementation-order) are implemented. The first is the command line: `-o`
+and `-g`, and the names of the two files. The second is a node shape for every class, with a
+property shape for each of its attributes, typed and counted (rules 1 to 20). The third is
+enumerations: `sh:in` on an attribute typed by one, and a node shape for each (rules 21 to 25).
+A shape still targets its own class only, because rules 26 to 32 are still proposed. Rule 26, the reading of `-o` and the default of `-g` were decided on 2026-12-03.
 The points under [Still open](#still-open) are unanswered. This document specifies
 what a second writer produces from the same model as the ontology: a
 [SHACL](https://www.w3.org/TR/shacl/) shapes graph.
@@ -452,6 +452,9 @@ One layer at a time, each with its cases:
    and §4.2.2 are the ones this layer can model. Those of §4.8.3 and §2.1.3.2 belong to layers 3
    and 4.
 3. Enumerations (rules 21 to 25).
+
+   Implemented, with the example of §4.8.3 in the group `specification` and the other cases in
+   the group `enumeration`.
 4. Generalization sets and default disjointness (rules 26 to 32).
 5. Expected shapes graphs for the scenarios, and the documentation: `README.md`, `CLAUDE.md`, the
    writer and test `CONTEXT.md` files, and the changelog.

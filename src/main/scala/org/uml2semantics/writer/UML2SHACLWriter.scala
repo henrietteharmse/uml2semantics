@@ -2,7 +2,7 @@ package org.uml2semantics.writer
 
 import com.typesafe.scalalogging.Logger
 import org.apache.jena.datatypes.xsd.XSDDatatype
-import org.apache.jena.rdf.model.{Model, ModelFactory, Resource}
+import org.apache.jena.rdf.model.{Model, ModelFactory, RDFList, RDFNode, Resource}
 import org.apache.jena.riot.{Lang, RDFDataMgr}
 import org.apache.jena.shacl.vocabulary.SHACLM
 import org.apache.jena.vocabulary.{RDF, RDFS}
@@ -10,6 +10,7 @@ import org.uml2semantics.diagnostics.{Diagnostic, DiagnosticCode, Diagnostics}
 import org.uml2semantics.model.*
 
 import java.io.{File, FileOutputStream}
+import scala.jdk.CollectionConverters.*
 import scala.util.{Failure, Success, Using}
 
 /**
@@ -17,10 +18,9 @@ import scala.util.{Failure, Success, Using}
  * `docs/specs/shacl-shapes.md`. The rule numbers in the comments below are the rules of that
  * document.
  *
- * Implemented so far: the file and its prefixes, and a node shape for every class with a property
- * shape for each of its attributes, typed and counted (rules 1 to 20). Still to come: enumerations
- * (rules 21 to 25), and generalization and default disjointness (rules 26 to 32). `enumerations`
- * is only used to know which IRIs are taken (rule 8) until then.
+ * Implemented so far: the file and its prefixes, a node shape for every class with a property
+ * shape for each of its attributes, typed and counted, and a node shape for every enumeration
+ * (rules 1 to 25). Still to come: generalization and default disjointness (rules 26 to 32).
  */
 class UML2SHACLWriter(shapesFile: File,
                       classes: Set[UMLClass],
@@ -34,6 +34,10 @@ class UML2SHACLWriter(shapesFile: File,
 
   /** Every IRI the model gives to a classifier. A shape may not take one of them (rule 8). */
   private val classifierIRIs: Set[String] = classes.map(_.getIRI) ++ enumerations.map(_.getIRI)
+
+  /** The enumerations by their IRI, which is how the type of an attribute finds its enumeration. */
+  private val enumerationsByIRI: Map[String, UMLEnumeration] =
+    enumerations.map(umlEnumeration => umlEnumeration.getIRI -> umlEnumeration).toMap
 
   /**
    * The attributes of each class, by the IRI of the class. The IRI is the key because an attribute
@@ -57,27 +61,54 @@ class UML2SHACLWriter(shapesFile: File,
   private def integer(n: Int) = shapesGraph.createTypedLiteral(n.toString, XSDDatatype.XSDinteger)
 
   /**
-   * Rules 4 to 8: a node shape that targets the class, labelled and described as the class is, with
-   * a property shape for each attribute of the class.
+   * Rules 4, 5 and 8, for a class and for an enumeration alike: a node shape that targets the
+   * classifier, labelled and described as the classifier is. `kind` says which of the two it is,
+   * for the message.
    *
-   * A shape whose IRI the model has already given to a classifier is not written (rule 8). Writing
-   * it would make that classifier a shape of its own instances, which nobody asked for.
+   * A shape whose IRI the model has already given to a classifier is not written (rule 8), and
+   * there is then no shape to return. Writing it would make that classifier a shape of its own
+   * instances, which nobody asked for.
    */
-  private def createNodeShape(umlClass: UMLClass): Unit =
-    val shapeIRI = shapeIRIOf(umlClass)
+  private def createNodeShape(classifier: LabeledIRI, kind: String, definition: Option[String]): Option[Resource] =
+    val shapeIRI = shapeIRIOf(classifier)
     if classifierIRIs.contains(shapeIRI) then
       diagnostics.error(DiagnosticCode.ShapeIRIConflict,
-        s"No shape was written for class ${umlClass.getLabel}. Its shape would be <$shapeIRI>, which is " +
+        s"No shape was written for $kind ${classifier.getLabel}. Its shape would be <$shapeIRI>, which is " +
           s"the IRI of a class or an enumeration of the model.")
+      None
     else
       val nodeShape = shapesGraph.createResource(shapeIRI)
         .addProperty(RDF.`type`, SHACLM.NodeShape)
-        .addProperty(SHACLM.targetClass, shapesGraph.createResource(umlClass.getIRI))
-        .addProperty(RDFS.label, umlClass.getLabel)
-      umlClass.classDefinitionOption.map(_.definition).filter(_.nonEmpty)
-        .foreach(nodeShape.addProperty(RDFS.comment, _))
+        .addProperty(SHACLM.targetClass, shapesGraph.createResource(classifier.getIRI))
+        .addProperty(RDFS.label, classifier.getLabel)
+      definition.filter(_.nonEmpty).foreach(nodeShape.addProperty(RDFS.comment, _))
+      Some(nodeShape)
+
+  /** Rules 4 to 8: the shape of a class, with a property shape for each attribute of the class. */
+  private def createClassShape(umlClass: UMLClass): Unit =
+    createNodeShape(umlClass, "class", umlClass.classDefinitionOption.map(_.definition)).foreach(nodeShape =>
       attributesByClassIRI.getOrElse(umlClass.getIRI, Set.empty).toSeq.sortBy(_.getIRI)
-        .foreach(umlAttribute => nodeShape.addProperty(SHACLM.property, createPropertyShape(umlAttribute)))
+        .foreach(umlAttribute => nodeShape.addProperty(SHACLM.property, createPropertyShape(umlAttribute))))
+
+  /**
+   * Rules 22 to 24: the shape of an enumeration. A node that claims to be of the enumeration must
+   * be one of its values, which is what the one-of of the ontology says. An enumeration without
+   * values gets the shape and no list.
+   */
+  private def createEnumerationShape(umlEnumeration: UMLEnumeration): Unit =
+    createNodeShape(umlEnumeration.identity, "enumeration", umlEnumeration.definition.map(_.definition))
+      .foreach(nodeShape => valuesOf(umlEnumeration).foreach(nodeShape.addProperty(SHACLM.in, _)))
+
+  /**
+   * The values of an enumeration as a new `sh:in` list, or nothing for an enumeration without
+   * values: an empty list would reject every value, which a diagram still being drafted does not
+   * mean (rule 24). The list holds the IRIs only (rule 23), in their order (rule 3). Whether the
+   * ontology is written with its values is not asked (rule 25).
+   */
+  private def valuesOf(umlEnumeration: UMLEnumeration): Option[RDFList] =
+    val valueIRIs = umlEnumeration.values.toSeq.map(umlEnumeration.getValueIRI).distinct.sorted
+    Option.when(valueIRIs.nonEmpty)(
+      shapesGraph.createList(valueIRIs.map(shapesGraph.createResource(_): RDFNode).iterator.asJava))
 
   /**
    * Rules 9 to 11: a blank node with the attribute as its path, named and described as the
@@ -94,7 +125,7 @@ class UML2SHACLWriter(shapesFile: File,
     constrainCount(propertyShape, umlAttribute)
     propertyShape
 
-  /** Rules 12 to 17: what the values of the attribute must be. */
+  /** Rules 12 to 17, 21 and 24: what the values of the attribute must be. */
   private def constrainType(propertyShape: Resource, umlAttribute: UMLAttribute): Unit =
     umlAttribute.typeOfAttribute match
       // Rule 13. No literal has the datatype rdfs:Literal, so sh:datatype would reject every value.
@@ -106,9 +137,13 @@ class UML2SHACLWriter(shapesFile: File,
         propertyShape.addProperty(SHACLM.class_, shapesGraph.createResource(umlClass.getIRI))
       case Some(CurieBasedUMLClassAttributeType(curie)) =>
         propertyShape.addProperty(SHACLM.class_, shapesGraph.createResource(curie.getIRI))
-      // Stand-in: rule 21 gives an attribute typed by an enumeration its sh:in. Until enumerations
-      // are written, such an attribute is counted and its values are left alone.
-      case Some(UMLEnumerationType(_)) =>
+      // Rule 21: one of the values, recognised by its IRI, so no sh:class is asked of it as well.
+      // Rule 24: an enumeration without values has nothing to list, and is asked for as a class is.
+      case Some(UMLEnumerationType(enumerationIdentity)) =>
+        enumerationsByIRI.get(enumerationIdentity.getIRI).flatMap(valuesOf) match
+          case Some(values) => propertyShape.addProperty(SHACLM.in, values)
+          case None =>
+            propertyShape.addProperty(SHACLM.class_, shapesGraph.createResource(enumerationIdentity.getIRI))
       // Rule 16.
       case None =>
 
@@ -133,7 +168,8 @@ class UML2SHACLWriter(shapesFile: File,
     logger.info("generateSHACL: Start")
     declarePrefixes()
     // In the order of their IRIs, so that a diagnostic of one run is the diagnostic of the next.
-    classes.toSeq.sortBy(_.getIRI).foreach(createNodeShape)
+    classes.toSeq.sortBy(_.getIRI).foreach(createClassShape)
+    enumerations.toSeq.sortBy(_.getIRI).foreach(createEnumerationShape)
 
     // The OWL API creates the directory of the ontology file, so the shapes file gets the same.
     Option(shapesFile.getParentFile).foreach(_.mkdirs())
