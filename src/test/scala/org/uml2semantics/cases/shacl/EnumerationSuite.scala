@@ -39,7 +39,19 @@ class EnumerationSuite extends ShapesSuite:
     assertNoDiagnostics(runShapesCase("shacl/enumeration/unsafe-value-name"))
   }
 
+  test("the shape of an enumeration given by a name and a curie is named by the name, under the shapes prefix") {
+    assertNoDiagnostics(runShapesCase("shacl/enumeration/curie", Seq("-x", "vocab:http://example.org/vocab#")))
+  }
+
+  test("the shape of an enumeration given by a curie only is named by what follows the prefix of the curie") {
+    assertNoDiagnostics(runShapesCase("shacl/enumeration/curie-only", Seq("-x", "vocab:http://example.org/vocab#")))
+  }
+
+  test("a class named as the shape of an enumeration is no conflict when the shapes have a prefix of their own") {
+    assertNoDiagnostics(runShapesCase("shacl/enumeration/shape-iri-conflict"))
+  }
+
   test("the shape of an enumeration that would take the IRI of a class is not written") {
-    val result = runShapesCase("shacl/enumeration/shape-iri-conflict")
+    val result = runShapesCaseAgainst("shacl/enumeration/shape-iri-conflict", "same-prefix", shapesBesideClasses)
     assertDiagnostics(result, Error -> ShapeIRIConflict)
   }

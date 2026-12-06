@@ -5,7 +5,7 @@ import org.apache.jena.datatypes.xsd.XSDDatatype
 import org.apache.jena.rdf.model.{Model, ModelFactory, RDFList, RDFNode, Resource}
 import org.apache.jena.riot.{Lang, RDFDataMgr}
 import org.apache.jena.shacl.vocabulary.SHACLM
-import org.apache.jena.vocabulary.{RDF, RDFS}
+import org.apache.jena.vocabulary.{OWL2, RDF, RDFS}
 import org.uml2semantics.diagnostics.{Diagnostic, DiagnosticCode, Diagnostics}
 import org.uml2semantics.model.*
 
@@ -18,9 +18,12 @@ import scala.util.{Failure, Success, Using}
  * `docs/specs/shacl-shapes.md`. The rule numbers in the comments below are the rules of that
  * document.
  *
- * It writes the file and its prefixes, a node shape for every class with a property shape for each
- * of its attributes, typed and counted, a node shape for every enumeration, the hierarchy and the
- * generalization sets, and the default disjointness assumption (rules 1 to 32).
+ * It writes the file, its name and its prefixes, a node shape for every class with a property
+ * shape for each of its attributes, typed and counted, a node shape for every enumeration, the
+ * hierarchy and the generalization sets, and the default disjointness assumption (rules 1 to 32).
+ *
+ * `shapesPrefix` is the prefix every shape is named under, and where the shapes graph takes its
+ * IRI from. It is not one of `prefixes`, which are the prefixes of the model.
  *
  * `disjointClassifierIRIs` are the classifiers the default disjointness assumption covers, as
  * `DefaultDisjointness` worked them out for every writer. With --no-shacl-global-disjointness
@@ -31,6 +34,7 @@ class UML2SHACLWriter(shapesFile: File,
                       attributes: Set[UMLAttribute],
                       enumerations: Set[UMLEnumeration],
                       prefixes: Set[PrefixNamespace],
+                      shapesPrefix: PrefixNamespace,
                       disjointClassifierIRIs: Set[String] = Set.empty):
 
   private val logger = Logger("UML2SHACLWriter")
@@ -74,15 +78,62 @@ class UML2SHACLWriter(shapesFile: File,
     descendants.toSet
 
   /**
-   * Rule 2: the prefixes SHACL itself needs, then every prefix configured with -p or -x. They only
-   * make the file readable. A configured prefix is declared last, so it wins a clash of names.
+   * Rule 2: the prefixes SHACL itself needs, then every prefix configured with -p or -x, then the
+   * shapes prefix. They only make the file readable. A later one wins a clash of names, so a
+   * configured prefix wins over one of SHACL, and the shapes prefix over both.
    */
   private def declarePrefixes(): Unit =
     UML2SHACLWriter.vocabularyPrefixes.foreach((name, iri) => shapesGraph.setNsPrefix(name, iri))
     prefixes.foreach(prefix => shapesGraph.setNsPrefix(prefix.prefixName.name, prefix.prefixIRI.iri))
+    shapesGraph.setNsPrefix(shapesPrefix.prefixName.name, shapesPrefix.prefixIRI.iri)
 
-  /** Rule 4: the shape of a classifier is named after it, as `ex:PersonShape` is after `ex:Person`. */
-  private def shapeIRIOf(classifier: LabeledIRI): String = classifier.getIRI + UML2SHACLWriter.ShapeSuffix
+  /**
+   * Rule 1: the shapes graph names itself, with the IRI of the shapes prefix less the `#` or `/`
+   * it ends in. It imports nothing.
+   */
+  private def nameShapesGraph(): Unit =
+    shapesGraph.createResource(shapesPrefix.prefixIRI.iri.replaceAll("[/#]+$", ""))
+      .addProperty(RDF.`type`, OWL2.Ontology)
+
+  /**
+   * Rule 4: the shape of a classifier is named under the shapes prefix, by the name of the
+   * classifier followed by `Shape`. A classifier given by a curie only is named by what follows
+   * the prefix of the curie, so the shape of `foaf:Person` is `PersonShape`. The IRI of the
+   * classifier plays no part, so that shape is not named in the namespace of the curie. A `/` goes
+   * before the name when the IRI of the prefix ends in neither `#` nor `/`, as it does for the IRI
+   * of a class.
+   *
+   * The label of a classifier is its name when it has one and its curie otherwise, and a name
+   * holds no colon, so what follows the first colon of the label is the name in either case.
+   */
+  private def shapeIRIOf(classifier: LabeledIRI): String =
+    val namespace = shapesPrefix.prefixIRI.iri
+    val label = classifier.getLabel
+    (if namespace.matches(".*[/#]$") then namespace else namespace + "/") +
+      label.drop(label.indexOf(':') + 1) + UML2SHACLWriter.ShapeSuffix
+
+  /**
+   * Rule 8: the classifiers whose shapes would have one IRI between them, by that IRI, each with
+   * its kind for the message. `foaf:Person` and `schema:Person`, both given by a curie only, are
+   * two of them, and so are a class named `Person` and `foaf:Person`.
+   */
+  private val classifiersBySharedShapeIRI: Map[String, Seq[(String, LabeledIRI)]] =
+    (classes.toSeq.map(umlClass => "class" -> (umlClass: LabeledIRI)) ++
+      enumerations.toSeq.map(umlEnumeration => "enumeration" -> (umlEnumeration.identity: LabeledIRI)))
+      .groupBy((_, classifier) => shapeIRIOf(classifier))
+      .filter((_, classifiers) => classifiers.size > 1)
+
+  /**
+   * Rule 8: reports each IRI that the shapes of two or more classifiers would share, once. None of
+   * those shapes is written, because which one to keep would be arbitrary.
+   */
+  private def reportSharedShapeIRIs(): Unit =
+    classifiersBySharedShapeIRI.toSeq.sortBy((shapeIRI, _) => shapeIRI).foreach { (shapeIRI, classifiers) =>
+      val names = classifiers.map((kind, classifier) => s"$kind ${classifier.getLabel}").sorted
+      diagnostics.error(DiagnosticCode.ShapeIRIConflict,
+        s"No shape was written for ${names.mkString(" and ")}. The shape of each would be <$shapeIRI>. " +
+          s"Give one of them a name of its own beside its curie, and its shape is named by that.")
+    }
 
   private def integer(n: Int) = shapesGraph.createTypedLiteral(n.toString, XSDDatatype.XSDinteger)
 
@@ -93,11 +144,16 @@ class UML2SHACLWriter(shapesFile: File,
    *
    * A shape whose IRI the model has already given to a classifier is not written (rule 8), and
    * there is then no shape to return. Writing it would make that classifier a shape of its own
-   * instances, which nobody asked for.
+   * instances, which nobody asked for. It takes a classifier in the namespace of the shapes, as
+   * there is when the shapes prefix is the ontology prefix.
+   *
+   * Nor is a shape written whose IRI the shape of another classifier would have as well.
+   * `reportSharedShapeIRIs` has reported it.
    */
   private def createNodeShape(classifier: LabeledIRI, kind: String, definition: Option[String]): Option[Resource] =
     val shapeIRI = shapeIRIOf(classifier)
-    if classifierIRIs.contains(shapeIRI) then
+    if classifiersBySharedShapeIRI.contains(shapeIRI) then None
+    else if classifierIRIs.contains(shapeIRI) then
       diagnostics.error(DiagnosticCode.ShapeIRIConflict,
         s"No shape was written for $kind ${classifier.getLabel}. Its shape would be <$shapeIRI>, which is " +
           s"the IRI of a class or an enumeration of the model.")
@@ -255,6 +311,8 @@ class UML2SHACLWriter(shapesFile: File,
   def generateSHACL: Seq[Diagnostic] =
     logger.info("generateSHACL: Start")
     declarePrefixes()
+    nameShapesGraph()
+    reportSharedShapeIRIs()
     // In the order of their IRIs, so that a diagnostic of one run is the diagnostic of the next.
     classes.toSeq.sortBy(_.getIRI).foreach(createClassShape)
     enumerations.toSeq.sortBy(_.getIRI).foreach(createEnumerationShape)
@@ -280,4 +338,5 @@ object UML2SHACLWriter:
     "sh" -> "http://www.w3.org/ns/shacl#",
     "rdf" -> "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
     "rdfs" -> "http://www.w3.org/2000/01/rdf-schema#",
-    "xsd" -> "http://www.w3.org/2001/XMLSchema#")
+    "xsd" -> "http://www.w3.org/2001/XMLSchema#",
+    "owl" -> "http://www.w3.org/2002/07/owl#")

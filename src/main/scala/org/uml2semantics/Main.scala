@@ -83,6 +83,18 @@ val argParser =
       .valueName("<ontology-prefix>")
       .action((a, c) => c.copy(ontologyPrefix = a))
       .text("The prefix to use with your ontology, e.g.: ex:https://example.com/ontology/"),
+    opt[String]('s', "shapesPrefix")
+      .valueName("<shapes-prefix>")
+      .validate(prefix =>
+        if (isPrefix(prefix)) success
+        else failure(s"Invalid value '$prefix' for --shapesPrefix. It must be a name and an IRI with a " +
+          "colon between them, e.g.: ex-shape:https://example.com/ontology/shapes/")
+      )
+      .action((a, c) => c.copy(shapesPrefix = Some(a)))
+      .text("The prefix the shapes of the SHACL shapes graph are named under, e.g.: " +
+        "ex-shape:https://example.com/ontology/shapes/. The shapes graph takes its IRI from it. If not " +
+        "specified, it is made from the ontology prefix: -shape is added to the name and shapes to the " +
+        "IRI, so ex:https://example.com/ontology/ gives ex-shape:https://example.com/ontology/shapes/."),
     opt[Seq[String]]('x', "prefixes")
       .withFallback(() => PrefixNamespace.predefinedPrefixNamespacesAsStrings())
       .valueName("<prefixname:prefix>,<prefixname:prefix>...")

@@ -2,12 +2,17 @@
 # carries its label and its definition, and lists its values. The values are listed by IRI and
 # in the order of their IRIs, whatever order they were given in, and are not described.
 
-@prefix ex:   <http://example.com/ns#> .
-@prefix sh:   <http://www.w3.org/ns/shacl#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
 
-ex:PaymentScheduleShape a sh:NodeShape ;
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:PaymentScheduleShape a sh:NodeShape ;
   sh:targetClass ex:PaymentSchedule ;
   rdfs:label "PaymentSchedule" ;
   rdfs:comment "The frequency at which an employee is paid." ;

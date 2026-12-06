@@ -1,12 +1,17 @@
 # Rule 24. An enumeration without values gets a node shape without sh:in, and an attribute typed
 # by it gets sh:class with the IRI of the enumeration. An empty sh:in would reject every value.
 
-@prefix ex:   <http://example.com/ns#> .
-@prefix sh:   <http://www.w3.org/ns/shacl#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
 
-ex:TaskShape a sh:NodeShape ;
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:TaskShape a sh:NodeShape ;
   sh:targetClass ex:Task ;
   rdfs:label "Task" ;
   sh:property [ sh:path ex:status ;
@@ -14,7 +19,7 @@ ex:TaskShape a sh:NodeShape ;
                 sh:class ex:Status ;
                 sh:maxCount 1 ] .
 
-ex:StatusShape a sh:NodeShape ;
+ex-shape:StatusShape a sh:NodeShape ;
   sh:targetClass ex:Status ;
   rdfs:label "Status" ;
   rdfs:comment "How far a task has come." .

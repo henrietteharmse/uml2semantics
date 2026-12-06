@@ -23,11 +23,24 @@ class ClassSuite extends ShapesSuite:
     assertNoDiagnostics(runShapesCase("shacl/class/built-on-the-fly"))
   }
 
-  test("the shape of a class given by a curie is named after the IRI the curie expands to") {
+  test("the shape of a class given by a name and a curie is named by the name, under the shapes prefix") {
     assertNoDiagnostics(runShapesCase("shacl/class/curie", Seq("-x", "foaf:http://xmlns.com/foaf/0.1/")))
   }
 
+  test("the shape of a class given by a curie only is named by what follows the prefix of the curie") {
+    assertNoDiagnostics(runShapesCase("shacl/class/curie-only", Seq("-x", "foaf:http://xmlns.com/foaf/0.1/")))
+  }
+
+  test("a class named as the shape of another is no conflict when the shapes have a prefix of their own") {
+    assertNoDiagnostics(runShapesCase("shacl/class/shape-iri-conflict"))
+  }
+
+  test("two classes whose shapes would have one IRI get no shape, and are reported once") {
+    val result = runShapesCase("shacl/class/shared-shape-iri", Seq("-x", "foaf:http://xmlns.com/foaf/0.1/"))
+    assertDiagnostics(result, Error -> ShapeIRIConflict)
+  }
+
   test("a shape that would take the IRI of a class is not written") {
-    val result = runShapesCase("shacl/class/shape-iri-conflict")
+    val result = runShapesCaseAgainst("shacl/class/shape-iri-conflict", "same-prefix", shapesBesideClasses)
     assertDiagnostics(result, Error -> ShapeIRIConflict)
   }

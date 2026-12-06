@@ -39,6 +39,25 @@ def ontologyFileFor(output: String): File = new File(s"$output.owl")
  */
 def shapesFileFor(output: String): File = new File(s"$output-shape.ttl")
 
+/** Whether `prefix` is written as a prefix is: a name and an IRI, neither empty, with a colon between them. */
+def isPrefix(prefix: String): Boolean =
+  prefix.split(":", 2) match
+    case Array(name, iri) => name.nonEmpty && iri.nonEmpty
+    case _ => false
+
+/**
+ * The shapes prefix for a run that was given none with `-s`, made from the ontology prefix:
+ * `-shape` is added to its name, and `shapes` to its IRI as a last path segment. The IRI ends as
+ * the ontology prefix ends, or in `/` when that ends in neither `#` nor `/`. So
+ * `emp:http://example.com/employer#` gives `emp-shape:http://example.com/employer/shapes#`.
+ */
+def shapesPrefixFor(ontologyPrefix: String): String =
+  val separator = ontologyPrefix.indexOf(':')
+  val name = ontologyPrefix.take(separator)
+  val iri = ontologyPrefix.drop(separator + 1)
+  val ending = if iri.endsWith("#") then "#" else "/"
+  s"$name-shape:${iri.replaceAll("[/#]+$", "")}/shapes$ending"
+
 /**
  * Runs the translation described by `input`, returning what was produced and what went wrong.
  *
@@ -123,6 +142,9 @@ def translate(input: InputParameters): TranslationResult =
         AttributeCache.getAttributes,
         EnumerationCache.getEnumerations,
         PrefixNamespace.getPrefixNamespaces,
+        // Not cached with the prefixes of the model: it decides no IRI there, and a name it shares
+        // with one of them must not take that one's place.
+        PrefixNamespace(input.shapesPrefix.getOrElse(shapesPrefixFor(input.ontologyPrefix))),
         classifiersDisjointIn(shapesStateDisjointness))
       val writerDiagnostics = shaclWriter.generateSHACL
       diagnostics.addAll(writerDiagnostics)

@@ -2,19 +2,23 @@ package org.uml2semantics.cases.shacl
 
 import org.apache.jena.rdf.model.Model
 import org.apache.jena.riot.RDFDataMgr
+import org.apache.jena.shacl.vocabulary.SHACLM
+import org.apache.jena.vocabulary.{OWL2, RDF}
 import org.uml2semantics.diagnostics.DiagnosticCode.{OntologySaveFailed, ShapesGraphSaveFailed}
 import org.uml2semantics.diagnostics.DiagnosticSeverity.Error
-import org.uml2semantics.{TranslationResult, Uml2SemanticsSuite, ontologyFileFor, shapesFileFor, translateFromArguments}
+import org.uml2semantics.{TranslationResult, Uml2SemanticsSuite, ontologyFileFor, shapesFileFor, shapesPrefixFor, translateFromArguments}
 
 import java.io.File
 import java.nio.file.Files
 
 /**
- * Cases for the command line surface of what is written: what `-o` names, and what `-g` selects.
- * They follow the "Command line" section of `docs/specs/shacl-shapes.md`.
+ * Cases for the command line surface of what is written: what `-o` names, what `-g` selects, and
+ * what `-s` names the shapes under. They follow the "Command line" section of
+ * `docs/specs/shacl-shapes.md`.
  *
- * None of them looks at shapes. They only ask that the shapes file is Turtle that can be read, and
- * that it declares its prefixes (rule 2), so they hold whatever the later layers write into it.
+ * Of the shapes graph they ask that it is Turtle that can be read, that it declares its prefixes
+ * (rule 2), that it names itself (rule 1), and where the shape of the one class is named (rule 4).
+ * What a shape says is left to the other suites.
  */
 class CliSuite extends Uml2SemanticsSuite:
 
@@ -42,6 +46,16 @@ class CliSuite extends Uml2SemanticsSuite:
 
   private def filesIn(directory: File): Set[String] =
     Option(directory.list()).toSeq.flatten.toSet
+
+  /** Whether `shapesGraph` names itself `graphIRI`, and by no other IRI. */
+  private def assertNamed(shapesGraph: Model, graphIRI: String): Unit =
+    assertEquals(shapesGraph.listSubjectsWithProperty(RDF.`type`, OWL2.Ontology).toList.toArray.toSeq.map(_.toString),
+      Seq(graphIRI))
+
+  /** Whether the one class of the fixture, `Person`, has its shape at `shapeIRI`, and nowhere else. */
+  private def assertShapeOfPersonAt(shapesGraph: Model, shapeIRI: String): Unit =
+    assertEquals(shapesGraph.listSubjectsWithProperty(RDF.`type`, SHACLM.NodeShape).toList.toArray.toSeq.map(_.toString),
+      Seq(shapeIRI))
 
   test("without -g the ontology and the shapes file are both written") {
     val (directory, result) = translateTo("default", "default")
@@ -159,7 +173,68 @@ class CliSuite extends Uml2SemanticsSuite:
     assertEquals(shapesGraph.getNsPrefixURI("rdf"), "http://www.w3.org/1999/02/22-rdf-syntax-ns#")
     assertEquals(shapesGraph.getNsPrefixURI("rdfs"), "http://www.w3.org/2000/01/rdf-schema#")
     assertEquals(shapesGraph.getNsPrefixURI("xsd"), "http://www.w3.org/2001/XMLSchema#")
+    assertEquals(shapesGraph.getNsPrefixURI("owl"), "http://www.w3.org/2002/07/owl#")
     assertEquals(shapesGraph.getNsPrefixURI("t"), ontologyPrefixIRI)
+  }
+
+  test("the shapes prefix is made from the ontology prefix, ending as it ends") {
+    assertEquals(shapesPrefixFor("emp:http://example.com/employer#"), "emp-shape:http://example.com/employer/shapes#")
+    assertEquals(shapesPrefixFor("emp:http://example.com/employer/"), "emp-shape:http://example.com/employer/shapes/")
+    assertEquals(shapesPrefixFor("emp:http://example.com/employer"), "emp-shape:http://example.com/employer/shapes/")
+  }
+
+  test("without -s the shapes graph and its shapes are named under the prefix made from the ontology prefix") {
+    val (_, result) = translateTo("shapes-prefix-default", "shapes-prefix-default", "-g", "shacl")
+    val shapesGraph = loadShapesGraph(parsed(result).shaclShapesFile.get)
+
+    assertNoDiagnostics(parsed(result))
+    assertEquals(shapesGraph.getNsPrefixURI("t-shape"), s"${ontologyPrefixIRI}shapes/")
+    assertNamed(shapesGraph, s"${ontologyPrefixIRI}shapes")
+    assertShapeOfPersonAt(shapesGraph, s"${ontologyPrefixIRI}shapes/PersonShape")
+  }
+
+  test("-s gives the prefix the shapes graph and its shapes are named under") {
+    val (_, result) = translateTo("shapes-prefix", "shapes-prefix",
+      "-g", "shacl", "-s", "shp:http://example.org/shapes#")
+    val shapesGraph = loadShapesGraph(parsed(result).shaclShapesFile.get)
+
+    assertNoDiagnostics(parsed(result))
+    assertEquals(shapesGraph.getNsPrefixURI("shp"), "http://example.org/shapes#")
+    assertEquals(shapesGraph.getNsPrefixURI("t-shape"), null)
+    assertNamed(shapesGraph, "http://example.org/shapes")
+    assertShapeOfPersonAt(shapesGraph, "http://example.org/shapes#PersonShape")
+  }
+
+  test("--shapesPrefix is the long form of -s") {
+    val (_, result) = translateTo("shapes-prefix-long-form", "shapes-prefix-long-form",
+      "-g", "shacl", "--shapesPrefix", "shp:http://example.org/shapes/")
+    val shapesGraph = loadShapesGraph(parsed(result).shaclShapesFile.get)
+
+    assertNamed(shapesGraph, "http://example.org/shapes")
+    assertShapeOfPersonAt(shapesGraph, "http://example.org/shapes/PersonShape")
+  }
+
+  test("a shapes prefix that ends in neither # nor / gets a / before the name of a shape") {
+    val (_, result) = translateTo("shapes-prefix-no-ending", "shapes-prefix-no-ending",
+      "-g", "shacl", "-s", "shp:http://example.org/shapes")
+    val shapesGraph = loadShapesGraph(parsed(result).shaclShapesFile.get)
+
+    assertNamed(shapesGraph, "http://example.org/shapes")
+    assertShapeOfPersonAt(shapesGraph, "http://example.org/shapes/PersonShape")
+  }
+
+  test("a value of -s without a name or without an IRI fails argument parsing") {
+    assertEquals(translateTo("shapes-prefix-invalid", "no-colon", "-s", "shapes")._2, None)
+    assertEquals(translateTo("shapes-prefix-invalid", "no-name", "-s", ":http://example.org/shapes#")._2, None)
+    assertEquals(translateTo("shapes-prefix-invalid", "no-iri", "-s", "shp:")._2, None)
+  }
+
+  test("-s has no effect when the shapes graph is not written") {
+    val (directory, result) = translateTo("shapes-prefix-owl-only", "shapes-prefix-owl-only",
+      "-g", "owl", "-s", "shp:http://example.org/shapes#")
+
+    assertNoDiagnostics(parsed(result))
+    assertEquals(filesIn(directory), Set("shapes-prefix-owl-only.owl"))
   }
 
   test("the shapes file declares a prefix given with -x, without losing the SHACL prefixes") {

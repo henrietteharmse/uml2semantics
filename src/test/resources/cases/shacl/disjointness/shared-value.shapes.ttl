@@ -2,26 +2,31 @@
 # they would say that ex:Red cannot exist, so both are left out, and that is reported. The
 # enumeration Size and the class Pony are still covered.
 
-@prefix ex:   <http://example.com/ns#> .
-@prefix sh:   <http://www.w3.org/ns/shacl#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
 
-ex:PonyShape a sh:NodeShape ;
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:PonyShape a sh:NodeShape ;
   sh:targetClass ex:Pony ;
   rdfs:label "Pony" .
 
-ex:ColorShape a sh:NodeShape ;
+ex-shape:ColorShape a sh:NodeShape ;
   sh:targetClass ex:Color ;
   rdfs:label "Color" ;
   sh:in ( ex:Blue ex:Red ) .
 
-ex:SignalShape a sh:NodeShape ;
+ex-shape:SignalShape a sh:NodeShape ;
   sh:targetClass ex:Signal ;
   rdfs:label "Signal" ;
   sh:in ( ex:Green ex:Red ) .
 
-ex:SizeShape a sh:NodeShape ;
+ex-shape:SizeShape a sh:NodeShape ;
   sh:targetClass ex:Size ;
   rdfs:label "Size" ;
   sh:in ( ex:Small ) .

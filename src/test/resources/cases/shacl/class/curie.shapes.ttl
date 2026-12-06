@@ -1,13 +1,19 @@
-# Rule 4. The IRI of a class given by a curie is the IRI the curie expands to, and the IRI of
-# its shape is that IRI followed by Shape. The label is the name.
+# Rule 4. The IRI of a class given by a curie is the IRI the curie expands to. Its shape is not
+# named after that IRI, which lies in a namespace the modeller does not own. It is named under
+# the shapes prefix by the label of the class, which is the name.
 
-@prefix ex:   <http://example.com/ns#> .
-@prefix sh:   <http://www.w3.org/ns/shacl#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
-@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix foaf:     <http://xmlns.com/foaf/0.1/> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
 
-foaf:PersonShape a sh:NodeShape ;
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:PersonShape a sh:NodeShape ;
   sh:targetClass foaf:Person ;
   rdfs:label "Person" ;
   rdfs:comment "A human being." .

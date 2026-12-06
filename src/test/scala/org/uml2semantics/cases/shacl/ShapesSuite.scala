@@ -21,6 +21,13 @@ abstract class ShapesSuite extends Uml2SemanticsSuite:
   protected val examplePrefix = s"ex:${ShapesAssertions.ExampleNamespace}"
 
   /**
+   * Sets the shapes prefix to the ontology prefix, so that a shape is named beside its class, as
+   * `ex:PersonShape` is in the examples of the SHACL specification. Without it the shapes of a
+   * case are named under the prefix made from the ontology prefix, `ex-shape:`.
+   */
+  protected val shapesBesideClasses: Seq[String] = Seq("-s", examplePrefix)
+
+  /**
    * Runs one case, writing the shapes graph only, and asserts that it matches the golden
    * `<case>.shapes.ttl`. Returns the result, so that a case can go on to assert its diagnostics and
    * to validate its data graph.

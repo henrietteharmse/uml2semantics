@@ -1,12 +1,17 @@
 # Rule 21. An attribute typed by an enumeration gets sh:in with the values of the enumeration,
 # and no sh:class. Its multiplicity is written as for any attribute.
 
-@prefix ex:   <http://example.com/ns#> .
-@prefix sh:   <http://www.w3.org/ns/shacl#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
 
-ex:RenumerationShape a sh:NodeShape ;
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:RenumerationShape a sh:NodeShape ;
   sh:targetClass ex:Renumeration ;
   rdfs:label "Renumeration" ;
   sh:property [ sh:path <http://example.com/ns#Renumeration/paymentSchedule> ;
@@ -15,7 +20,7 @@ ex:RenumerationShape a sh:NodeShape ;
                 sh:minCount 1 ;
                 sh:maxCount 1 ] .
 
-ex:PaymentScheduleShape a sh:NodeShape ;
+ex-shape:PaymentScheduleShape a sh:NodeShape ;
   sh:targetClass ex:PaymentSchedule ;
   rdfs:label "PaymentSchedule" ;
   sh:in ( <http://example.com/ns#PaymentSchedule/Daily> <http://example.com/ns#PaymentSchedule/Monthly> <http://example.com/ns#PaymentSchedule/Weekly> ) .

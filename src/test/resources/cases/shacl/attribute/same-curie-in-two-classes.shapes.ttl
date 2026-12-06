@@ -1,13 +1,18 @@
 # Rule 11. Two classes each have an attribute with the curie ex:title. Each gets a property
 # shape of its own, with its own definition, type and multiplicity.
 
-@prefix ex:   <http://example.com/ns#> .
-@prefix sh:   <http://www.w3.org/ns/shacl#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
-@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf:      <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
 
-ex:BookShape a sh:NodeShape ;
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:BookShape a sh:NodeShape ;
   sh:targetClass ex:Book ;
   rdfs:label "Book" ;
   sh:property [ sh:path ex:title ;
@@ -17,7 +22,7 @@ ex:BookShape a sh:NodeShape ;
                 sh:minCount 1 ;
                 sh:maxCount 1 ] .
 
-ex:FilmShape a sh:NodeShape ;
+ex-shape:FilmShape a sh:NodeShape ;
   sh:targetClass ex:Film ;
   rdfs:label "Film" ;
   sh:property [ sh:path ex:title ;

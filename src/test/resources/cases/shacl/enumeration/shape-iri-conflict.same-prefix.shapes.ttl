@@ -1,0 +1,30 @@
+# Rules 22 and 8, with -s set to the ontology prefix. The shape of the enumeration Color would be
+# ex:ColorShape, which is a class of the diagram, so it is not written. The attribute typed by
+# Color still lists the values, and the class ColorShape gets its shape.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+
+# Rule 1: the shapes graph names itself, here from the ontology prefix, which -s was set to.
+<http://example.com/ns> a owl:Ontology .
+
+ex:PonyShape a sh:NodeShape ;
+  sh:targetClass ex:Pony ;
+  rdfs:label "Pony" ;
+  sh:property [ sh:path ex:color ;
+                sh:name "color" ;
+                sh:in ( ex:Pink ex:Purple ) ] .
+
+ex:ColorShapeShape a sh:NodeShape ;
+  sh:targetClass ex:ColorShape ;
+  rdfs:label "ColorShape" ;
+  rdfs:comment "The outline of a colour." .
+
+# Rule 32: default disjointness covers Color although Color has no shape of its own. The shape
+# below has no IRI, so it cannot take the IRI of anything.
+[] a sh:NodeShape ;
+  sh:targetClass ex:Color , ex:ColorShape , ex:Pony ;
+  sh:xone ( [ sh:class ex:Color ] [ sh:class ex:ColorShape ] [ sh:class ex:Pony ] ) .

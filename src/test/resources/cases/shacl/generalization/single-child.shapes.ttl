@@ -1,15 +1,20 @@
 # Rule 31: a generalization set with fewer than two children writes nothing, whatever its
 # constraints are. Here they are complete and disjoint, which with two children gives sh:xone.
 
-@prefix ex:   <http://example.com/ns#> .
-@prefix sh:   <http://www.w3.org/ns/shacl#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
 
-ex:PersonShape a sh:NodeShape ;
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:PersonShape a sh:NodeShape ;
   sh:targetClass ex:Person , ex:Employee ;
   rdfs:label "Person" .
 
-ex:EmployeeShape a sh:NodeShape ;
+ex-shape:EmployeeShape a sh:NodeShape ;
   sh:targetClass ex:Employee ;
   rdfs:label "Employee" .

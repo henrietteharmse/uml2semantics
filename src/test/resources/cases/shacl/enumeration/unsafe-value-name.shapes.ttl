@@ -1,12 +1,17 @@
 # Rule 21. A value is listed by the IRI the model gives it, which is the IRI it has in the
 # ontology: a character of its name that is not safe in an IRI has become an underscore.
 
-@prefix ex:   <http://example.com/ns#> .
-@prefix sh:   <http://www.w3.org/ns/shacl#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
 
-ex:SettingShape a sh:NodeShape ;
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:SettingShape a sh:NodeShape ;
   sh:targetClass ex:Setting ;
   rdfs:label "Setting" ;
   sh:in ( <http://example.com/ns#Setting/AM_FM> <http://example.com/ns#Setting/Level_0> ) .

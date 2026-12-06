@@ -1,27 +1,32 @@
 # The shapes graph of shared-descendant.shapes.ttl as --no-shacl-global-disjointness writes it:
 # without the shape of rule 32. Everything else is the same.
 
-@prefix ex:   <http://example.com/ns#> .
-@prefix sh:   <http://www.w3.org/ns/shacl#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
 
-ex:PersonShape a sh:NodeShape ;
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:PersonShape a sh:NodeShape ;
   sh:targetClass ex:Person , ex:Employee ;
   rdfs:label "Person" .
 
-ex:WorkerShape a sh:NodeShape ;
+ex-shape:WorkerShape a sh:NodeShape ;
   sh:targetClass ex:Worker , ex:Employee ;
   rdfs:label "Worker" .
 
-ex:EmployeeShape a sh:NodeShape ;
+ex-shape:EmployeeShape a sh:NodeShape ;
   sh:targetClass ex:Employee ;
   rdfs:label "Employee" .
 
-ex:CompanyShape a sh:NodeShape ;
+ex-shape:CompanyShape a sh:NodeShape ;
   sh:targetClass ex:Company ;
   rdfs:label "Company" .
 
-ex:AddressShape a sh:NodeShape ;
+ex-shape:AddressShape a sh:NodeShape ;
   sh:targetClass ex:Address ;
   rdfs:label "Address" .

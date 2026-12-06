@@ -12,9 +12,10 @@ scenarios and the documentation, is not done yet. Rule 26, the reading of `-o` a
 each file, were decided on 2026-12-06. So was how the shapes graph is meant to be used: together
 with the ontology, which is why `sh:class` is written as it is (decision 8). Decision 9, that an
 attribute without a type is left out of both files, was decided and implemented on the same day.
-The points under [Still open](#still-open) are unanswered. This document specifies
-what a second writer produces from the same model as the ontology: a
-[SHACL](https://www.w3.org/TR/shacl/) shapes graph.
+Decision 10, that the shapes graph has a namespace and an IRI of its own, given with `-s` or made
+from the ontology prefix, was decided and implemented on the same day. The points under
+[Still open](#still-open) are unanswered. This document specifies what a second writer produces
+from the same model as the ontology: a [SHACL](https://www.w3.org/TR/shacl/) shapes graph.
 
 The ontology says what the classes of a diagram *mean*. The shapes graph says what data about
 them must *look like*, so that a data graph can be checked against the diagram: every attribute
@@ -40,6 +41,7 @@ are the usual ones.
 |------|---------|
 | `-o`, `--output` | The name of the files to write, without an extension. Required. |
 | `-g`, `--generate` | What to write: a comma-separated list of `owl` and `shacl`. Defaults to both. |
+| `-s`, `--shapesPrefix` | The prefix of the shapes graph, as `name:iri`. Defaults to one made from the ontology prefix. |
 | `--no-owl-global-disjointness` | Leaves the default disjointness assumption out of the ontology. It was `--no-global-disjointness`. |
 | `--no-shacl-global-disjointness` | Leaves the default disjointness assumption out of the shapes graph. |
 
@@ -68,9 +70,26 @@ are the usual ones.
 - **Values.** They are read case-insensitively and in any order. A value that is not listed is
   rejected when the arguments are parsed, as an invalid `--overrides` value is. `shex` is the
   value a later ShEx writer would add. It is not accepted yet.
-- **`-i`** names the ontology. The shapes graph is not given an IRI (rule 1), so `-i` has no
-  effect on it.
+- **`-i`** names the ontology. The shapes graph takes its IRI from the shapes prefix (rule 1),
+  so `-i` has no effect on it.
 - **`-p` and `-x`** decide IRIs in the model, and so in both files.
+- **`-s`** gives the shapes prefix: the namespace every shape is named in (rule 4), and with it
+  the IRI of the shapes graph (rule 1). It is written as `-p` is, a name and an IRI with a colon
+  between them. A value without a name or without an IRI is rejected when the arguments are
+  parsed. It decides no IRI in the model, and it has no effect on the ontology.
+
+  Without `-s` the shapes prefix is made from the ontology prefix. `-shape` is added to the name.
+  `shapes` is added to the IRI as its last path segment, and the IRI ends as the ontology prefix
+  ends, or in `/` when that ends in neither `#` nor `/`.
+
+  | `-p` | Shapes prefix without `-s` | IRI of the shapes graph |
+  |------|----------------------------|-------------------------|
+  | `emp:http://example.com/employer#` | `emp-shape:http://example.com/employer/shapes#` | `http://example.com/employer/shapes` |
+  | `emp:http://example.com/employer/` | `emp-shape:http://example.com/employer/shapes/` | `http://example.com/employer/shapes` |
+  | `emp:http://example.com/employer` | `emp-shape:http://example.com/employer/shapes/` | `http://example.com/employer/shapes` |
+
+  The shapes prefix may be the ontology prefix. The shapes are then named beside the classes, as
+  the examples of the SHACL specification name them, and rule 8 applies.
 - **`--no-enumeration-values`** has no effect on the shapes graph (rule 25).
 - **Default disjointness** has one switch for each file, and neither switch touches the other
   file.
@@ -126,21 +145,42 @@ other than the default, and all of SHACL-SPARQL.
 
 ### The shapes graph
 
-1. **One shapes graph, holding shapes only.** It is written in Turtle. It declares no classes and
-   no properties, has no ontology header, and imports nothing. A validator therefore never has to
-   fetch anything to use it.
-2. **Prefixes.** `sh`, `rdf`, `rdfs`, `xsd` and every prefix configured with `-p` or `-x` are
-   declared, so that the file reads as the diagram does. They carry no meaning.
+1. **One shapes graph, holding shapes and its own name.** It is written in Turtle. It declares
+   no classes and no properties, and imports nothing, so a validator never has to fetch anything
+   to use it. It names itself with one triple, `<iri> a owl:Ontology`. The IRI is the IRI of the
+   shapes prefix without its last `#` or `/`: `http://example.com/employer/shapes` for
+   `emp-shape:http://example.com/employer/shapes#`. Data can then point at the shapes graph with
+   `sh:shapesGraph` (§3.3).
+2. **Prefixes.** `sh`, `rdf`, `rdfs`, `xsd`, `owl`, every prefix configured with `-p` or `-x` and
+   the shapes prefix are declared, so that the file reads as the diagram does. They carry no
+   meaning. The shapes prefix is declared last, so it wins a clash of names.
 3. **Order carries no meaning**, except that every `sh:in`, `sh:or` and `sh:xone` list is written
    in the order of the IRIs in it. SHACL does not care about the order. Sorting makes two runs
    over the same model write the same graph.
 
 ### Classes
 
-4. **A class becomes a node shape that targets it.** The IRI of the shape is the IRI of the class
-   followed by `Shape`, and the shape has the class as its `sh:targetClass`. This is the naming
-   the SHACL specification uses in its own examples: `ex:PersonShape` for `ex:Person`. Rule 26
-   adds the descendants of the class as targets.
+4. **A class becomes a node shape that targets it.** The shape has the class as its
+   `sh:targetClass`. Its IRI is the IRI of the shapes prefix, followed by the name of the class,
+   followed by `Shape`: `emp-shape:PersonShape` for the class `Person`. A `/` is put before the
+   name when the IRI of the shapes prefix ends in neither `#` nor `/`, as it is for the IRI of a
+   class. The naming is the one the SHACL specification uses in its own examples, `ex:PersonShape`
+   for `ex:Person`, moved to a namespace of its own. Rule 26 adds the descendants of the class as
+   targets.
+
+   A class given by a curie only has no name, and its shape is named by what follows the prefix
+   of the curie: `Person` for `foaf:Person`. So the IRI of the class plays no part, and the shape
+   of a class given by a curie is not named in the namespace of that curie:
+
+   | Class | IRI of the class | IRI of the shape |
+   |-------|------------------|------------------|
+   | Name `Person` | `emp:Person` | `emp-shape:PersonShape` |
+   | Name `Person` and curie `foaf:Person` | `foaf:Person` | `emp-shape:PersonShape` |
+   | Name `Human` and curie `foaf:Person` | `foaf:Person` | `emp-shape:HumanShape` |
+   | Curie `foaf:Person` only | `foaf:Person` | `emp-shape:PersonShape` |
+
+   The label of the shape (rule 5) is still the label of the class, which for the last row is
+   `foaf:Person`. Two classes can be named alike this way, and rule 8 says what happens then.
 5. **Label and definition.** The shape carries the label of the class as `rdfs:label` and, when
    the class has one, its definition as `rdfs:comment`.
 6. **Every class gets a shape**, including one without attributes and one built on the fly. A
@@ -149,9 +189,19 @@ other than the default, and all of SHACL-SPARQL.
    is not a class of the model and gets no shape.
 7. **Shapes are open.** A focus node may have properties the diagram does not mention.
 8. **A shape may not take the IRI of something in the model.** When the IRI of a shape is also
-   the IRI of a class or an enumeration, as it is for `Person` when the diagram also has a class
-   `PersonShape`, the shape is not written and `ShapeIRIConflict` is reported. Writing it would
-   turn that class into a shape of its own instances (§2.1.3.3).
+   the IRI of a class or an enumeration, the shape is not written and `ShapeIRIConflict` is
+   reported. Writing it would turn that class into a shape of its own instances (§2.1.3.3). It
+   takes a classifier in the namespace of the shapes for this to happen. With the shapes prefix
+   made from the ontology prefix there is none. With `-s` set to the ontology prefix there is one
+   for `Person` when the diagram also has a class `PersonShape`.
+
+   Nor may two shapes take one IRI. Rule 4 gives the same IRI to the shapes of `foaf:Person` and
+   `schema:Person` when both are given by a curie only, and to those of a class named `Person`
+   and of `foaf:Person`. None of them is written, because which one to keep would be arbitrary,
+   and `ShapeIRIConflict` is reported once for the IRI, naming the classifiers. Everything else is
+   written as usual, and the classifiers still take part in the shapes of others, as targets and
+   as types. The way out is to give one of them a name beside its curie: its shape is then named
+   by that.
 
 ### Attributes
 
@@ -285,17 +335,22 @@ other than the default, and all of SHACL-SPARQL.
 
 The classes and attributes of `scenarios/simple-employer/input/tsv`, with the `Renumeration` class
 and the `PaymentSchedule` enumeration of [`tsv-enumerations.md`](tsv-enumerations.md) added, under
-the ontology prefix `emp:http://uml2semantics.org/examples/employer#`. The attribute IRIs are
+the ontology prefix `emp:http://uml2semantics.org/examples/employer#` and the shapes prefix made
+from it. The attribute IRIs are
 written against a base because they are not valid as prefixed names.
 
 ```turtle
 @base        <http://uml2semantics.org/examples/employer> .
-@prefix emp:  <http://uml2semantics.org/examples/employer#> .
-@prefix sh:   <http://www.w3.org/ns/shacl#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix emp:       <http://uml2semantics.org/examples/employer#> .
+@prefix emp-shape: <http://uml2semantics.org/examples/employer/shapes#> .
+@prefix sh:        <http://www.w3.org/ns/shacl#> .
+@prefix owl:       <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:      <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:       <http://www.w3.org/2001/XMLSchema#> .
 
-emp:PersonShape a sh:NodeShape ;
+<http://uml2semantics.org/examples/employer/shapes> a owl:Ontology .
+
+emp-shape:PersonShape a sh:NodeShape ;
   sh:targetClass emp:Person , emp:Employee , emp:Employer ;
   rdfs:label "Person" ;
   rdfs:comment "A human being." ;
@@ -318,7 +373,7 @@ emp:PersonShape a sh:NodeShape ;
                 sh:minCount 1 ;
                 sh:maxCount 1 ] .
 
-emp:EmployerShape a sh:NodeShape ;
+emp-shape:EmployerShape a sh:NodeShape ;
   sh:targetClass emp:Employer ;
   rdfs:label "Employer" ;
   rdfs:comment "A person that employs people." ;
@@ -328,7 +383,7 @@ emp:EmployerShape a sh:NodeShape ;
                 sh:class emp:Employee ;
                 sh:minCount 1 ] .
 
-emp:EmployeeShape a sh:NodeShape ;
+emp-shape:EmployeeShape a sh:NodeShape ;
   sh:targetClass emp:Employee ;
   rdfs:label "Employee" ;
   rdfs:comment "A person that does work for an employer." ;
@@ -344,7 +399,7 @@ emp:EmployeeShape a sh:NodeShape ;
                 sh:minCount 1 ;
                 sh:maxCount 1 ] .
 
-emp:RenumerationShape a sh:NodeShape ;
+emp-shape:RenumerationShape a sh:NodeShape ;
   sh:targetClass emp:Renumeration ;
   rdfs:label "Renumeration" ;
   sh:property [ sh:path <#Renumeration/paymentSchedule> ;
@@ -353,7 +408,7 @@ emp:RenumerationShape a sh:NodeShape ;
                 sh:minCount 1 ;
                 sh:maxCount 1 ] .
 
-emp:PaymentScheduleShape a sh:NodeShape ;
+emp-shape:PaymentScheduleShape a sh:NodeShape ;
   sh:targetClass emp:PaymentSchedule ;
   rdfs:label "PaymentSchedule" ;
   rdfs:comment "The frequency at which an employee is paid." ;
@@ -426,6 +481,7 @@ left out (rule 32).
 | Situation | Severity | Code |
 |-----------|----------|------|
 | The IRI of a shape is the IRI of a class or an enumeration (rule 8) | Error | `ShapeIRIConflict` |
+| The shapes of two or more classifiers would have the same IRI (rule 8) | Error, once for the IRI | `ShapeIRIConflict` |
 | The shapes file could not be written | Error | `ShapesGraphSaveFailed` |
 
 A shapes file that could not be written does not stop the ontology from being written, and the
@@ -451,6 +507,11 @@ what a switch makes of the shapes graph.
 Cases live under `src/test/resources/cases/shacl/<group>/`. They are translated with the ontology
 prefix `ex:http://example.com/ns#`, the namespace of the examples in the specification, and their
 attributes are given curies such as `ex:ssn`, so that the paths are the ones the examples use.
+Their shapes are named under the shapes prefix made from it,
+`ex-shape:http://example.com/ns/shapes#`.
+
+The cases taken from the specification are translated with `-s ex:http://example.com/ns#` as
+well, so that their shapes have the IRIs the examples give them: `ex:PersonShape`.
 
 An example is adapted in three ways, and only these:
 
@@ -490,7 +551,13 @@ Rules with no example in the specification get cases of their own:
   [Command line](#command-line), checking both files, so that each switch is seen to leave the
   other file alone. `GlobalDisjointnessRelaxed` with `-g shacl`, with and without
   `--no-shacl-global-disjointness`, and once only when both files state the assumption.
-- **`ShapeIRIConflict`** (rule 8).
+- **The shapes prefix** (rules 1, 2 and 4): the one made from each ending of an ontology prefix,
+  one given with `-s`, a value of `-s` that is rejected, the triple that names the shapes graph,
+  and the shape of a class and of an enumeration given by a name and a curie, and by a curie
+  only.
+- **`ShapeIRIConflict`** (rule 8), with `-s` set to the ontology prefix, and the same diagram
+  without `-s`, where both shapes are written. And two classes whose shapes would have one IRI,
+  a class by its name and another by its curie.
 - **The command line**: no `-g`, each value of `-g`, an invalid value, the names of both files
   for each row of the table under [Command line](#command-line), a name that is rejected, the
   long forms `--output` and `--ontology`, and the earlier name `--no-global-disjointness`.
@@ -614,23 +681,51 @@ that date. The others have not.
    `shacl/attribute-type/untyped`. The cases for §4.2.1 and §4.2.2 had attributes without a type
    and were given one. The decision came from the question whether rule 16 should exclude
    literals, to agree with the object property the ontology used to write.
+10. **The shapes graph has a namespace and an IRI of its own.** Decided on 2026-12-06. Every
+    shape is named under a shapes prefix (rule 4), and the shapes graph names itself with the IRI
+    of that prefix (rule 1). The prefix is given with `-s`, and made from the ontology prefix when
+    it is not.
+
+    The first proposal named a shape by adding `Shape` to the IRI of its class, and gave the
+    shapes graph no IRI. The shape of a class with the curie `foaf:Person` was then
+    `foaf:PersonShape`, an IRI in a namespace the modeller does not own, which is what decision 1
+    set out to avoid. Naming such a shape under the ontology prefix was considered. A namespace
+    for all shapes was chosen because it is one rule for every classifier, because it keeps what
+    the two files mint apart, so that rule 8 has nothing to report unless the modeller puts them
+    together, and because it gives the shapes graph an IRI at no further cost.
+
+    The shape of a classifier given by a curie only is named by what follows the prefix of the
+    curie, so that `foaf:Person` gets `PersonShape`. Decided on the same day. The first
+    implementation named it by the whole curie, `foaf:PersonShape` under the shapes prefix. That
+    cannot clash, since no two classifiers have the same label, but it puts a curie inside a
+    name. The price is the second half of rule 8: two classifiers can now ask for the same shape
+    IRI, and get no shape until one of them is given a name.
+
+    `-s` is optional so that a command line needs nothing more to get a shapes graph, which is
+    written by default. The price is an IRI the modeller did not write, although it lies under
+    the ontology prefix, which is theirs. A class named `shapes` under an ontology prefix that
+    ends in `/` has the IRI this gives the shapes graph. `-s` is the way out.
+
+    The triple that names the shapes graph types it as an `owl:Ontology`. A graph that holds both
+    files therefore has two ontology headers, which OWL tools do not accept. Used as decision 8
+    intends, the ontology sits with the data and the shapes graph apart from both.
+
+    There is no `owl:imports` of the ontology. A validator that follows `owl:imports` adds what
+    it finds to the *shapes* graph, and `sh:class` reads the hierarchy from the *data* graph.
+    Under decision 8 the ontology sits with the data because it is loaded there, and an import
+    from the shapes graph adds nothing to that. It would make validation depend on the ontology
+    IRI resolving, which an IRI given with `-i` often does not.
+
+    Implemented on the same day. Every golden changed with it. The cases of the group `class`
+    for a curie, and those of the command line for `-s`, came with it.
 
 ## Still open
 
-1. **Whether the shapes graph should name itself.** Rule 1 gives it no IRI and no
-   `owl:imports` of the ontology. The stub of the writer takes a shapes graph IRI, which suggests
-   one was intended.
-2. **Where the shape of a class given by a curie lives.** Rule 4 adds `Shape` to the IRI of the
-   class, whatever that IRI is. The shape of a class with the curie `foaf:Person` is therefore
-   `foaf:PersonShape`, an IRI in a namespace the modeller does not own. Decision 1 turned down
-   the class as its own shape for a reason of the same kind. The alternative is to name such a
-   shape under the ontology prefix, which needs a rule for what the name is and for two curies
-   with the same local part.
-3. **Whether a name that ends in an extension should be reported.** A command line written for
+1. **Whether a name that ends in an extension should be reported.** A command line written for
    an earlier version passes `-o employer.owl` and now gets `employer.owl.owl` without a word. A
    warning for a name that ends in `.owl`, `.rdf` or `.ttl` would say so. It would also be given
    to someone who wants that name.
-4. **What a complete and disjoint generalization set with one child should say.** The two files
+2. **What a complete and disjoint generalization set with one child should say.** The two files
    disagree on it. Rule 31 writes nothing. The ontology writes a disjoint union of the one child,
    which makes the parent equivalent to the child, and which OWL 2 does not allow: a disjoint
    union needs two classes. Either the ontology should write nothing as well, or both files

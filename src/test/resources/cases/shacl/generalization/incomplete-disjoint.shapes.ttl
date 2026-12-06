@@ -2,26 +2,31 @@
 # children, on the shape of its parent. A shape with two values for sh:class asks for an instance
 # of both, so its negation says that no node is both. Three children make three pairs.
 
-@prefix ex:   <http://example.com/ns#> .
-@prefix sh:   <http://www.w3.org/ns/shacl#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
 
-ex:PersonShape a sh:NodeShape ;
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:PersonShape a sh:NodeShape ;
   sh:targetClass ex:Person , ex:Employee , ex:Employer , ex:Volunteer ;
   rdfs:label "Person" ;
   sh:not [ sh:class ex:Employee , ex:Employer ] ;
   sh:not [ sh:class ex:Employee , ex:Volunteer ] ;
   sh:not [ sh:class ex:Employer , ex:Volunteer ] .
 
-ex:EmployeeShape a sh:NodeShape ;
+ex-shape:EmployeeShape a sh:NodeShape ;
   sh:targetClass ex:Employee ;
   rdfs:label "Employee" .
 
-ex:EmployerShape a sh:NodeShape ;
+ex-shape:EmployerShape a sh:NodeShape ;
   sh:targetClass ex:Employer ;
   rdfs:label "Employer" .
 
-ex:VolunteerShape a sh:NodeShape ;
+ex-shape:VolunteerShape a sh:NodeShape ;
   sh:targetClass ex:Volunteer ;
   rdfs:label "Volunteer" .

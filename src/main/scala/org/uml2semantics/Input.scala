@@ -14,6 +14,9 @@ import java.io.File
  * The default disjointness assumption has a switch for each file. `owlGlobalDisjointness` says
  * whether the ontology states it, `shaclGlobalDisjointness` whether the shapes graph does, and
  * neither says anything about the other file.
+ *
+ * `shapesPrefix` is the prefix every shape is named under, as `name:iri`. When it is not given,
+ * `shapesPrefixFor` makes one from the ontology prefix.
  */
 case class InputParameters(classesTsv: Option[File] = None,
                            attributesTsv: Option[File] = None,
@@ -28,6 +31,7 @@ case class InputParameters(classesTsv: Option[File] = None,
                            generate: Set[Output] = Set(Output.OWL, Output.SHACL),
                            ontologyIRI: String = "https://uml2semantics.com/ontology",
                            ontologyPrefix: String = "uml2ont:https://uml2semantics.com/ontology/",
+                           shapesPrefix: Option[String] = None,
                            prefixes: Seq[String] = PrefixNamespace.predefinedPrefixNamespacesAsStrings())
 
 /**
