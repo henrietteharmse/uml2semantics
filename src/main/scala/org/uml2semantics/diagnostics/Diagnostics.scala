@@ -53,6 +53,11 @@ enum DiagnosticCode:
   case UnnamedAssociation
   /** No input file was supplied at all. */
   case NoInputSupplied
+  /**
+   * The name given with `-o` ends in a file extension. The extensions of the files are added to
+   * the name, so the files that were written have it twice, or have it in the middle of their name.
+   */
+  case OutputNameHasExtension
   /** An axiom could not be added to the ontology. */
   case AxiomAdditionFailed
   /** The ontology could not be written to its output file. */

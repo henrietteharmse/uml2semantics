@@ -4,9 +4,9 @@ import org.apache.jena.rdf.model.Model
 import org.apache.jena.riot.RDFDataMgr
 import org.apache.jena.shacl.vocabulary.SHACLM
 import org.apache.jena.vocabulary.{OWL2, RDF}
-import org.uml2semantics.diagnostics.DiagnosticCode.{OntologySaveFailed, ShapesGraphSaveFailed}
-import org.uml2semantics.diagnostics.DiagnosticSeverity.Error
-import org.uml2semantics.{TranslationResult, Uml2SemanticsSuite, ontologyFileFor, shapesFileFor, shapesPrefixFor, translateFromArguments}
+import org.uml2semantics.diagnostics.DiagnosticCode.{OntologySaveFailed, OutputNameHasExtension, ShapesGraphSaveFailed}
+import org.uml2semantics.diagnostics.DiagnosticSeverity.{Error, Warning}
+import org.uml2semantics.{TranslationResult, Uml2SemanticsSuite, extensionOf, ontologyFileFor, shapesFileFor, shapesPrefixFor, translateFromArguments}
 
 import java.io.File
 import java.nio.file.Files
@@ -124,11 +124,49 @@ class CliSuite extends Uml2SemanticsSuite:
     assertEquals(shapesFileFor("employer.owl"), new File("employer.owl-shape.ttl"))
   }
 
-  test("a name that ends in an extension is used as it is") {
+  test("a name that ends in an extension is used as it is, and reported") {
     val (directory, result) = translateTo("with-extension", "employer.owl")
 
-    assertNoDiagnostics(parsed(result))
+    assertDiagnostics(parsed(result), Warning -> OutputNameHasExtension)
     assertEquals(filesIn(directory), Set("employer.owl.owl", "employer.owl-shape.ttl"))
+    val message = parsed(result).warnings.head.message
+    Seq("employer.owl.owl", "employer.owl-shape.ttl", new File(directory, "employer-shape.ttl").getPath)
+      .foreach(expected => assert(message.contains(expected), s"'$expected' is not in: $message"))
+  }
+
+  test("the extensions that are reported are .owl, .rdf and .ttl, in any case") {
+    assertEquals(extensionOf("employer.owl"), Some(".owl"))
+    assertEquals(extensionOf("employer.rdf"), Some(".rdf"))
+    assertEquals(extensionOf("out/employer.ttl"), Some(".ttl"))
+    assertEquals(extensionOf("employer.OWL"), Some(".OWL"))
+    assertEquals(extensionOf("employer"), None)
+    assertEquals(extensionOf("employer.v2"), None)
+    assertEquals(extensionOf("employer.owl.v2"), None)
+    assertEquals(extensionOf("out.owl/employer"), None)
+  }
+
+  test("a name that ends in the extension of the shapes file is reported too") {
+    val (directory, result) = translateTo("with-shapes-extension", "employer.TTL")
+
+    assertDiagnostics(parsed(result), Warning -> OutputNameHasExtension)
+    assertEquals(filesIn(directory), Set("employer.TTL.owl", "employer.TTL-shape.ttl"))
+  }
+
+  test("a name that ends in any other extension is not reported") {
+    val (directory, result) = translateTo("with-other-extension", "employer.v2")
+
+    assertNoDiagnostics(parsed(result))
+    assertEquals(filesIn(directory), Set("employer.v2.owl", "employer.v2-shape.ttl"))
+  }
+
+  test("the report of a name that ends in an extension names only the files -g selects") {
+    val (directory, result) = translateTo("with-extension-owl-only", "employer.owl", "-g", "owl")
+
+    assertDiagnostics(parsed(result), Warning -> OutputNameHasExtension)
+    assertEquals(filesIn(directory), Set("employer.owl.owl"))
+    val message = parsed(result).warnings.head.message
+    assert(message.contains("employer.owl.owl is written"), message)
+    assert(!message.contains("employer.owl-shape.ttl"), message)
   }
 
   test("--output is the long form of -o") {

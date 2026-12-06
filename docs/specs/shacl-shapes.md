@@ -13,8 +13,9 @@ each file, were decided on 2026-12-06. So was how the shapes graph is meant to b
 with the ontology, which is why `sh:class` is written as it is (decision 8). Decision 9, that an
 attribute without a type is left out of both files, was decided and implemented on the same day.
 Decision 10, that the shapes graph has a namespace and an IRI of its own, given with `-s` or made
-from the ontology prefix, was decided and implemented on the same day. The points under
-[Still open](#still-open) are unanswered. This document specifies what a second writer produces
+from the ontology prefix, was decided and implemented on the same day. So was decision 11, that a
+name given with `-o` that ends in an extension is reported. The point under
+[Still open](#still-open) is unanswered. This document specifies what a second writer produces
 from the same model as the ontology: a [SHACL](https://www.w3.org/TR/shacl/) shapes graph.
 
 The ontology says what the classes of a diagram *mean*. The shapes graph says what data about
@@ -57,9 +58,15 @@ are the usual ones.
   | `employer.v2` | `employer.v2.owl` | `employer.v2-shape.ttl` |
   | `employer.owl` | `employer.owl.owl` | `employer.owl-shape.ttl` |
 
-  The last row is what a command line written for an earlier version gives. See
-  [Still open](#still-open). The long form `--ontology` is gone, and a command line that uses it
-  is rejected when the arguments are parsed.
+  The last row is what a command line written for an earlier version gives, where `-o` named
+  the ontology file. The files are written as the table says, and the run reports it as the
+  warning `OutputNameHasExtension`, which names the files that were written and the name to give
+  instead. It is reported for a name that ends in `.owl`, `.rdf` or `.ttl`, in any case: the
+  extensions of the files the tool writes or was given before. Any other ending, such as `.v2`,
+  is taken to be part of the name.
+
+  The long form `--ontology` is gone, and a command line that uses it is rejected when the
+  arguments are parsed.
 
   A name that is empty, or that ends in a directory separator, is rejected when the arguments are
   parsed, because it names a directory and no file.
@@ -473,16 +480,18 @@ order.
 
 ## Diagnostics
 
-The writer returns its diagnostics as the OWL writer does. Both codes are new.
+The writer returns its diagnostics as the OWL writer does. The three codes are new.
 `GlobalDisjointnessRelaxed` is not a diagnostic of either writer. The classifiers default
 disjointness covers are worked out once, for both files, and the translation reports what was
-left out (rule 32).
+left out (rule 32). `OutputNameHasExtension` is not a diagnostic of either writer either. It is
+about the command line, and the translation reports it once, whichever files are written.
 
 | Situation | Severity | Code |
 |-----------|----------|------|
 | The IRI of a shape is the IRI of a class or an enumeration (rule 8) | Error | `ShapeIRIConflict` |
 | The shapes of two or more classifiers would have the same IRI (rule 8) | Error, once for the IRI | `ShapeIRIConflict` |
 | The shapes file could not be written | Error | `ShapesGraphSaveFailed` |
+| The name given with `-o` ends in `.owl`, `.rdf` or `.ttl` | Warning | `OutputNameHasExtension` |
 
 A shapes file that could not be written does not stop the ontology from being written, and the
 other way round.
@@ -560,7 +569,9 @@ Rules with no example in the specification get cases of their own:
   a class by its name and another by its curie.
 - **The command line**: no `-g`, each value of `-g`, an invalid value, the names of both files
   for each row of the table under [Command line](#command-line), a name that is rejected, the
-  long forms `--output` and `--ontology`, and the earlier name `--no-global-disjointness`.
+  long forms `--output` and `--ontology`, and the earlier name `--no-global-disjointness`. For
+  `OutputNameHasExtension`: a name that ends in each of the three extensions and in another
+  case, a name that ends in any other extension, and what the warning names with `-g owl`.
 
 Each scenario also gets an expected shapes graph beside its expected ontology, captured and
 reviewed as the expected ontologies are.
@@ -645,7 +656,7 @@ that date. The others have not.
    the extension. Now neither file is named after the other. The postfix stays `-shape.ttl`. The
    letter `-o` was kept, with `--output` as its long form. The price is that every existing
    command line changes, and that one left unchanged is not rejected: it writes
-   `employer.owl.owl`.
+   `employer.owl.owl`. Decision 11 has it reported.
 7. **Both files by default.** Decided on 2026-12-03. The first proposal defaulted to `owl`, so
    that existing command lines wrote what they wrote. They change with decision 6 anyway.
 8. **`sh:class` takes the hierarchy from the graph that is validated.** Decided on 2026-12-06:
@@ -719,13 +730,23 @@ that date. The others have not.
     Implemented on the same day. Every golden changed with it. The cases of the group `class`
     for a curie, and those of the command line for `-s`, came with it.
 
+11. **A name that ends in an extension is reported, not rejected and not changed.** Decided on
+    2026-12-06. A command line written for an earlier version passes `-o employer.owl`, and under
+    decision 6 it gets `employer.owl.owl` without a word. The run now gives the warning
+    `OutputNameHasExtension` for a name that ends in `.owl`, `.rdf` or `.ttl`.
+
+    Rejecting the name would turn every such command line into a failure, for a name the tool
+    can write. Removing the extension would bring back what decision 6 took away, a name that
+    the tool reads something into, and it would have to say which endings count: `employer.v2`
+    ends in a dot and letters as well. The price of the warning is that it is also given to
+    someone who wants that name.
+
+    The warning does not depend on `-g`. It names the files that were written, so with `-g owl`
+    only the ontology file. Implemented on the same day.
+
 ## Still open
 
-1. **Whether a name that ends in an extension should be reported.** A command line written for
-   an earlier version passes `-o employer.owl` and now gets `employer.owl.owl` without a word. A
-   warning for a name that ends in `.owl`, `.rdf` or `.ttl` would say so. It would also be given
-   to someone who wants that name.
-2. **What a complete and disjoint generalization set with one child should say.** The two files
+1. **What a complete and disjoint generalization set with one child should say.** The two files
    disagree on it. Rule 31 writes nothing. The ontology writes a disjoint union of the one child,
    which makes the parent equivalent to the child, and which OWL 2 does not allow: a disjoint
    union needs two classes. Either the ontology should write nothing as well, or both files

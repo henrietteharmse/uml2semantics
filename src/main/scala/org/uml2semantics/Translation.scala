@@ -39,6 +39,16 @@ def ontologyFileFor(output: String): File = new File(s"$output.owl")
  */
 def shapesFileFor(output: String): File = new File(s"$output-shape.ttl")
 
+/**
+ * The extension `output`, the name given with `-o`, ends in, when it is one of a file this tool
+ * writes or wrote: `.owl`, `.rdf` or `.ttl`, in any case. Such a name was most likely meant as the
+ * name of a file, as `-o` took it in earlier versions. Any other ending, as in `employer.v2`, is
+ * taken to be part of the name.
+ */
+def extensionOf(output: String): Option[String] =
+  Seq(".owl", ".rdf", ".ttl").find(extension => output.toLowerCase.endsWith(extension))
+    .map(extension => output.takeRight(extension.length))
+
 /** Whether `prefix` is written as a prefix is: a name and an IRI, neither empty, with a colon between them. */
 def isPrefix(prefix: String): Boolean =
   prefix.split(":", 2) match
@@ -68,6 +78,16 @@ def shapesPrefixFor(ontologyPrefix: String): String =
 def translate(input: InputParameters): TranslationResult =
   translationLogger.debug(s"input=$input at ${Code.source}")
   val diagnostics = new Diagnostics
+
+  // Reported and not rejected: the name can be written, it is only unlikely to be the one meant.
+  for output <- input.output; extension <- extensionOf(output) do
+    val files = Seq(Output.OWL -> ontologyFileFor(output), Output.SHACL -> shapesFileFor(output))
+      .collect { case (kind, file) if input.generate.contains(kind) => file.getPath }
+    val name = output.dropRight(extension.length)
+    diagnostics.warn(DiagnosticCode.OutputNameHasExtension,
+      s"The name given with --output, $output, ends in $extension. --output takes the name of the files " +
+        s"without an extension, so ${files.mkString(" and ")} ${if files.size == 1 then "is" else "are"} " +
+        s"written. Use --output $name for ${ontologyFileFor(name).getPath} and ${shapesFileFor(name).getPath}.")
 
   PrefixNamespace.cachePrefixes(input.prefixes)
   PrefixNamespace.cachePrefix(input.ontologyPrefix)
