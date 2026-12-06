@@ -1,0 +1,7 @@
+# Any value conforms, a literal as well as an IRI.
+
+@prefix ex:  <http://example.com/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:Alice a ex:Person ; ex:knows ex:Bob .
+ex:Carol a ex:Person ; ex:knows "Bob" .

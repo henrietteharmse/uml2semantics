@@ -1,0 +1,51 @@
+package org.uml2semantics.cases.shacl
+
+import org.uml2semantics.diagnostics.DiagnosticCode.BlankAttributeType
+import org.uml2semantics.diagnostics.DiagnosticSeverity.Warning
+
+/**
+ * Cases taken from the examples of the SHACL specification, https://www.w3.org/TR/shacl/. Each
+ * models what the example constrains as a class diagram, and validates the data graph of the
+ * example against the shapes the tool writes for it.
+ *
+ * An example is adapted in two ways only. Its focus nodes are typed, because a diagram cannot name
+ * a node as `sh:targetNode` does. And what a diagram cannot say is left out, with the results that
+ * depend on it.
+ */
+class SpecificationSuite extends ShapesSuite:
+
+  test("§1.4: the person shape reports a second ssn and an employer that is not a company") {
+    val result = runShapesCase("shacl/specification/person-shape")
+    assertNoDiagnostics(result)
+    assertValidationResults("shacl/specification/person-shape", result,
+      ("ex:Bob", "ex:ssn", "sh:MaxCountConstraintComponent"),
+      ("ex:Calvin", "ex:worksFor", "sh:ClassConstraintComponent"))
+  }
+
+  test("§4.1.1: sh:class reports a value that is not typed by the class") {
+    val result = runShapesCase("shacl/specification/class")
+    assertNoDiagnostics(result)
+    assertValidationResults("shacl/specification/class", result,
+      ("ex:Carol", "ex:address", "sh:ClassConstraintComponent"))
+  }
+
+  test("§4.1.2: sh:datatype reports a string, and an xsd:int where an xsd:integer is asked for") {
+    val result = runShapesCase("shacl/specification/datatype")
+    assertNoDiagnostics(result)
+    assertValidationResults("shacl/specification/datatype", result,
+      ("ex:Bob", "ex:age", "sh:DatatypeConstraintComponent"),
+      ("ex:Carol", "ex:age", "sh:DatatypeConstraintComponent"))
+  }
+
+  test("§4.2.1: sh:minCount reports a missing value") {
+    val result = runShapesCase("shacl/specification/min-count")
+    assertDiagnostics(result, Warning -> BlankAttributeType)
+    assertValidationResults("shacl/specification/min-count", result,
+      ("ex:Bob", "ex:name", "sh:MinCountConstraintComponent"))
+  }
+
+  test("§4.2.2: sh:maxCount accepts a single value") {
+    val result = runShapesCase("shacl/specification/max-count")
+    assertDiagnostics(result, Warning -> BlankAttributeType)
+    assertValidationResults("shacl/specification/max-count", result)
+  }

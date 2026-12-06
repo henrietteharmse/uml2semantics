@@ -1,0 +1,23 @@
+# The shape of section 1.4 of the SHACL specification, as far as a class diagram can say it:
+# at most one ssn, a string, and every worksFor a Company. The pattern of ssn, the node kind
+# of worksFor and the closing of the shape have nothing in a diagram to come from.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+ex:PersonShape a sh:NodeShape ;
+  sh:targetClass ex:Person ;
+  rdfs:label "Person" ;
+  sh:property [ sh:path ex:ssn ;
+                sh:name "ssn" ;
+                sh:datatype xsd:string ;
+                sh:maxCount 1 ] ;
+  sh:property [ sh:path ex:worksFor ;
+                sh:name "worksFor" ;
+                sh:class ex:Company ] .
+
+ex:CompanyShape a sh:NodeShape ;
+  sh:targetClass ex:Company ;
+  rdfs:label "Company" .

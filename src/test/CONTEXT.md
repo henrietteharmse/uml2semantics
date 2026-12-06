@@ -69,8 +69,8 @@ Behaviours deliberately absent, and why:
 - Classes, generalizations, generalization sets and attributes read from XMI have no cases of
   their own yet. The override group reads one class with a definition and two children, and the
   scenarios cover the rest. This is a coverage hole, not a decision.
-- The real-world export (`cases/xmi/EA-export-xmi-2.1.mod.xml`, 26 MB) is not read by any test. Its
-  numbers in the specifications come from running the tool on it by hand.
+- The real-world export that the specifications give numbers for (26 MB) is not in the repository,
+  so no test reads it. Its numbers come from running the tool on it by hand.
 - A supporting attribute supplied by TSV under `--overrides XMI`. The rule is stated in the
   associations specification but no case isolates it yet, so this is a coverage hole as well.
 

@@ -219,13 +219,13 @@ class EnumerationSuite extends Uml2SemanticsSuite with EnumerationAssertions:
   test("a value name that is not safe in an IRI keeps its label and gets underscores in its IRI") {
     val result = runCase("tsv/enumeration/unsafe-value-name")
     assertNoDiagnostics(result)
-    assertEnumerations(Enumeration("Signal", values = Set(Value("Hp 0"), Value("PZB/LZB"))))
+    assertEnumerations(Enumeration("Setting", values = Set(Value("Level 0"), Value("AM/FM"))))
   }
 
   test("a value whose IRI another value of its enumeration already has is rejected") {
     val result = runCase("tsv/enumeration/value-iri-conflict")
     assertDiagnostics(result, Error -> EnumerationValueIRIConflict)
-    assertEnumerations(Enumeration("Signal", values = Set(Value("Hp 0"), Value("Hp 1"))))
+    assertEnumerations(Enumeration("Setting", values = Set(Value("Level 0"), Value("Level 1"))))
   }
 
   // --- Global disjointness -------------------------------------------------------------------

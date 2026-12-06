@@ -1,0 +1,25 @@
+# Adapted from the example in section 1.4 of "Shapes Constraint Language (SHACL)",
+# W3C Recommendation 20 July 2017, https://www.w3.org/TR/shacl/.
+# The data graph is unchanged. Bob has two values for ssn, and the company Calvin works for
+# is not typed as a Company. Alice breaks the pattern of ssn, and the birth date of Calvin
+# is not allowed by the closed shape of the specification. Neither is reported here.
+#
+# This file includes material copied from or derived from that document.
+# Copyright © 2017 W3C® (MIT, ERCIM, Keio, Beihang).
+
+@prefix ex:  <http://example.com/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:Alice
+  a ex:Person ;
+  ex:ssn "987-65-432A" .
+
+ex:Bob
+  a ex:Person ;
+  ex:ssn "123-45-6789" ;
+  ex:ssn "124-35-6789" .
+
+ex:Calvin
+  a ex:Person ;
+  ex:birthDate "1971-07-07"^^xsd:date ;
+  ex:worksFor ex:UntypedCompany .

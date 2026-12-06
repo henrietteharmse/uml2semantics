@@ -1,10 +1,12 @@
 # SHACL specification: shapes for a UML class diagram
 
-**Status: in progress.** The first layer of the [implementation order](#implementation-order) is
-implemented: `-o` and `-g`, the names of the two files, and a shapes file that declares its
-prefixes (rule 2). The file holds no shapes yet, so rules 3 to 34 are still proposed. Rule 26,
-the reading of `-o` and the default of `-g` were decided on 2026-12-03. The points under
-[Still open](#still-open) are unanswered. This document specifies
+**Status: in progress.** The first two layers of the [implementation order](#implementation-order)
+are implemented. The first is the command line: `-o` and `-g`, and the names of the two files. The
+second is a node shape for every class, with a property shape for each of its attributes, typed
+and counted (rules 1 to 20). Rule 17 is not part of it: an attribute typed by an enumeration is
+counted, and its values are not constrained until enumerations are written. Rules 21 to 32 are
+still proposed. Rule 26, the reading of `-o` and the default of `-g` were decided on 2026-12-03.
+The points under [Still open](#still-open) are unanswered. This document specifies
 what a second writer produces from the same model as the ontology: a
 [SHACL](https://www.w3.org/TR/shacl/) shapes graph.
 
@@ -444,6 +446,11 @@ One layer at a time, each with its cases:
    0.0.3 and stays as it is.
 2. Classes, attributes, attribute types and multiplicity (rules 1 to 20), with the cases taken
    from the SHACL specification.
+
+   Implemented, with the cases under `cases/shacl` in the groups `specification`, `class`,
+   `attribute`, `attribute-type` and `multiplicity`. The examples of §1.4, §4.1.1, §4.1.2, §4.2.1
+   and §4.2.2 are the ones this layer can model. Those of §4.8.3 and §2.1.3.2 belong to layers 3
+   and 4.
 3. Enumerations (rules 21 to 25).
 4. Generalization sets and default disjointness (rules 26 to 32).
 5. Expected shapes graphs for the scenarios, and the documentation: `README.md`, `CLAUDE.md`, the
@@ -506,7 +513,13 @@ that date. The others have not.
 4. **Whether default disjointness belongs in the shapes graph at all.** Rule 32 follows the
    ontology. It reports any node typed by two unrelated classes of the diagram, which data
    gathered from several sources may well contain.
-5. **Whether a name that ends in an extension should be reported.** A command line written for
+5. **Where the shape of a class given by a curie lives.** Rule 4 adds `Shape` to the IRI of the
+   class, whatever that IRI is. The shape of a class with the curie `foaf:Person` is therefore
+   `foaf:PersonShape`, an IRI in a namespace the modeller does not own. Decision 1 turned down
+   the class as its own shape for a reason of the same kind. The alternative is to name such a
+   shape under the ontology prefix, which needs a rule for what the name is and for two curies
+   with the same local part.
+6. **Whether a name that ends in an extension should be reported.** A command line written for
    an earlier version passes `-o employer.owl` and now gets `employer.owl.owl` without a word. A
    warning for a name that ends in `.owl`, `.rdf` or `.ttl` would say so. It would also be given
    to someone who wants that name.

@@ -29,7 +29,7 @@ All are Enterprise Architect exports of XMI 2.1.
 
 | | Initial example | Real-world example |
 |---|---|---|
-| File | `src/test/resources/scenarios/simple-employer/input/xmi/sparx/SimpleEmployerWithEnumExample.xml` | `src/test/resources/cases/xmi/EA-export-xmi-2.1.mod.xml` |
+| File | `src/test/resources/scenarios/simple-employer/input/xmi/sparx/SimpleEmployerWithEnumExample.xml` | Not in the repository |
 | Associations | 4 | 55 |
 | With a name | 4 | 0 |
 | With a role name on either end | 0 | 0 |
@@ -48,8 +48,8 @@ The four associations of the initial example, as drawn:
 | `renumeration` | `Employee` | `1` | `Renumeration` | `1` |
 | `paymentSchedule` | `Renumeration` | `1` | `PaymentSchedule`, an enumeration | `1` |
 
-The 55 associations of the real-world example each join a class to a class named `…_Choice_n`, an
-XML Schema idiom. None has a name, a role name, a multiplicity or a supporting attribute.
+The 55 associations of the real-world example each join a class to a class that stands for a
+choice, an XML Schema idiom. None has a name, a role name, a multiplicity or a supporting attribute.
 
 Other files in the repository, used below because they are drawn differently:
 

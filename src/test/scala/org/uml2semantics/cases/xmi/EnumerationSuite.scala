@@ -144,15 +144,15 @@ class EnumerationSuite extends Uml2SemanticsSuite with EnumerationAssertions:
   test("a literal name that is not safe in an IRI keeps its label and gets underscores in its IRI") {
     val result = runCase("xmi/enumeration/unsafe-value-names")
     assertNoDiagnostics(result)
-    assertEnumerations(Enumeration("Signal", values = Set(
-      Value("Hp 0"), Value("Sh 2/Sh 0"), Value("Präzisionshalt hochpräzise"), Value("AE-E"), Value("12"),
-      Value("v1.2_a~b"), Value("(+)"))))
+    assertEnumerations(Enumeration("Setting", values = Set(
+      Value("Level 0"), Value("Mode 2/Mode 0"), Value("Größe ungefähr"), Value("Type-A"), Value("12"),
+      Value("v1.2_a~b"), Value("(x+y)"))))
   }
 
   test("a literal whose IRI another literal of its enumeration already has is rejected") {
     val result = runCase("xmi/enumeration/value-iri-conflict")
     assertDiagnostics(result, Error -> EnumerationValueIRIConflict)
-    assertEnumerations(Enumeration("Signal", values = Set(Value("Hp 0"), Value("Hp 1"))))
+    assertEnumerations(Enumeration("Setting", values = Set(Value("Level 0"), Value("Level 1"))))
   }
 
   // --- Combining XMI with TSV ----------------------------------------------------------------

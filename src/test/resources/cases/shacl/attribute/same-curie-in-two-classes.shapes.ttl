@@ -1,0 +1,27 @@
+# Rule 11. Two classes each have an attribute with the curie ex:title. Each gets a property
+# shape of its own, with its own definition, type and multiplicity.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+ex:BookShape a sh:NodeShape ;
+  sh:targetClass ex:Book ;
+  rdfs:label "Book" ;
+  sh:property [ sh:path ex:title ;
+                sh:name "title" ;
+                sh:description "The title of a book." ;
+                sh:datatype xsd:string ;
+                sh:minCount 1 ;
+                sh:maxCount 1 ] .
+
+ex:FilmShape a sh:NodeShape ;
+  sh:targetClass ex:Film ;
+  rdfs:label "Film" ;
+  sh:property [ sh:path ex:title ;
+                sh:name "title" ;
+                sh:description "A title of a film, in some language." ;
+                sh:datatype rdf:langString ;
+                sh:minCount 1 ] .

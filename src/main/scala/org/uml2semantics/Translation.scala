@@ -108,6 +108,7 @@ def translate(input: InputParameters): TranslationResult =
       val shaclWriter = new UML2SHACLWriter(shapesFile,
         ClassCache.getClasses,
         AttributeCache.getAttributes,
+        EnumerationCache.getEnumerations,
         PrefixNamespace.getPrefixNamespaces)
       val writerDiagnostics = shaclWriter.generateSHACL
       diagnostics.addAll(writerDiagnostics)

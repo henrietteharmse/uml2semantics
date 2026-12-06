@@ -1,0 +1,14 @@
+# Rule 20. [3,1] is reported by the model and reaches the writer as [0,*], so nothing is written
+# for it. The attribute keeps its property shape and its type.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+ex:PersonShape a sh:NodeShape ;
+  sh:targetClass ex:Person ;
+  rdfs:label "Person" ;
+  sh:property [ sh:path <http://example.com/ns#Person/value> ;
+                sh:name "value" ;
+                sh:datatype xsd:string ] .

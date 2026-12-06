@@ -1,0 +1,12 @@
+# Adapted from the example in section 4.2.2 of "Shapes Constraint Language (SHACL)",
+# W3C Recommendation 20 July 2017, https://www.w3.org/TR/shacl/.
+# The example chooses its focus node with sh:targetNode. A diagram cannot name a node, so Bob
+# is typed as a Person here. He has one birth date, and the data conforms.
+#
+# This file includes material copied from or derived from that document.
+# Copyright © 2017 W3C® (MIT, ERCIM, Keio, Beihang).
+
+@prefix ex:  <http://example.com/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:Bob a ex:Person ; ex:birthDate "May 5th 1990" .

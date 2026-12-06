@@ -1,0 +1,14 @@
+# Rule 13. rdfs:Literal becomes sh:nodeKind sh:Literal. No literal has the datatype
+# rdfs:Literal, so sh:datatype rdfs:Literal would reject every value.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+ex:PersonShape a sh:NodeShape ;
+  sh:targetClass ex:Person ;
+  rdfs:label "Person" ;
+  sh:property [ sh:path ex:note ;
+                sh:name "note" ;
+                sh:nodeKind sh:Literal ] .

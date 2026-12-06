@@ -1,0 +1,15 @@
+# Adapted from the example in section 4.1.2 of "Shapes Constraint Language (SHACL)",
+# W3C Recommendation 20 July 2017, https://www.w3.org/TR/shacl/.
+# The example chooses its focus nodes with sh:targetNode. A diagram cannot name a node, so
+# each is typed as a Person here. The age of Bob is a string. The age of Carol is an xsd:int,
+# which sh:datatype does not take for an xsd:integer (rule 34).
+#
+# This file includes material copied from or derived from that document.
+# Copyright © 2017 W3C® (MIT, ERCIM, Keio, Beihang).
+
+@prefix ex:  <http://example.com/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:Alice a ex:Person ; ex:age "23"^^xsd:integer .
+ex:Bob   a ex:Person ; ex:age "twenty two" .
+ex:Carol a ex:Person ; ex:age "23"^^xsd:int .

@@ -1,0 +1,14 @@
+# Rule 18 and section 4.2.1 of the SHACL specification: a min above zero becomes sh:minCount.
+# The attribute has no type, as the property of the example has none (rule 16).
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+ex:PersonShape a sh:NodeShape ;
+  sh:targetClass ex:Person ;
+  rdfs:label "Person" ;
+  sh:property [ sh:path ex:name ;
+                sh:name "name" ;
+                sh:minCount 1 ] .
