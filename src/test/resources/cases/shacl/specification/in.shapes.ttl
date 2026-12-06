@@ -18,3 +18,9 @@ ex:ColorShape a sh:NodeShape ;
   sh:targetClass ex:Color ;
   rdfs:label "Color" ;
   sh:in ( ex:Pink ex:Purple ) .
+
+# Rule 32, which the example of the specification does not have: Color and Pony have no parents,
+# so no node is an instance of both.
+[] a sh:NodeShape ;
+  sh:targetClass ex:Color , ex:Pony ;
+  sh:xone ( [ sh:class ex:Color ] [ sh:class ex:Pony ] ) .

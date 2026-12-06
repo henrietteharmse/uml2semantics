@@ -1,0 +1,15 @@
+# The second example in section 2.1.3.2 of "Shapes Constraint Language (SHACL)",
+# W3C Recommendation 20 July 2017, https://www.w3.org/TR/shacl/, unchanged.
+# Who is a Doctor, and so a SHACL instance of Person. It has no name, and is reported for that.
+# House is a Nurse, which the diagram does not know, and is not a focus node of any shape.
+#
+# This file includes material copied from or derived from that document.
+# Copyright © 2017 W3C® (MIT, ERCIM, Keio, Beihang).
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:Doctor rdfs:subClassOf ex:Person .
+
+ex:Who a ex:Doctor .
+ex:House a ex:Nurse .

@@ -26,7 +26,17 @@ abstract class ShapesSuite extends Uml2SemanticsSuite:
    * to validate its data graph.
    */
   protected def runShapesCase(caseName: String, extraArguments: Seq[String] = Seq.empty): TranslationResult =
-    val golden = caseFile(caseName, "shapes.ttl")
+    runShapesCaseAgainst(caseFile(caseName, "shapes.ttl"), caseName, extraArguments)
+
+  /**
+   * As `runShapesCase`, for a case whose shapes graph depends on the arguments it is run with:
+   * `goldenName` chooses the golden `<case>.<goldenName>.shapes.ttl`.
+   */
+  protected def runShapesCaseAgainst(caseName: String, goldenName: String,
+                                     extraArguments: Seq[String]): TranslationResult =
+    runShapesCaseAgainst(caseFile(caseName, s"$goldenName.shapes.ttl"), caseName, extraArguments)
+
+  private def runShapesCaseAgainst(golden: File, caseName: String, extraArguments: Seq[String]): TranslationResult =
     assert(golden.exists(), s"Case '$caseName' has no golden; expected $golden")
 
     val output = new File(outputRoot, caseName)
@@ -51,7 +61,15 @@ abstract class ShapesSuite extends Uml2SemanticsSuite:
    */
   protected def assertValidationResults(caseName: String, result: TranslationResult,
                                         expected: (String, String, String)*): Unit =
-    val data = caseFile(caseName, "data.ttl")
+    assertValidationResultsOf(caseName, "data", result, expected*)
+
+  /**
+   * As `assertValidationResults`, for a case with more than one data graph: `dataName` chooses
+   * `<case>.<dataName>.ttl`. The same shapes graph is then seen to give its results for each.
+   */
+  protected def assertValidationResultsOf(caseName: String, dataName: String, result: TranslationResult,
+                                          expected: (String, String, String)*): Unit =
+    val data = caseFile(caseName, s"$dataName.ttl")
     assert(data.exists(), s"Case '$caseName' has no data graph; expected $data")
     val actual = ShapesAssertions.validate(ShapesAssertions.loadGraph(shapesFileOf(caseName, result)),
       ShapesAssertions.loadGraph(data))

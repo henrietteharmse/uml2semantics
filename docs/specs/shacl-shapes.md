@@ -1,13 +1,15 @@
 # SHACL specification: shapes for a UML class diagram
 
-**Status: in progress.** The first three layers of the
-[implementation order](#implementation-order) are implemented. The first is the command line: `-o`
-and `-g`, and the names of the two files. The second is a node shape for every class, with a
-property shape for each of its attributes, typed and counted (rules 1 to 20). The third is
-enumerations: `sh:in` on an attribute typed by one, and a node shape for each (rules 21 to 25).
-A shape still targets its own class only, because rules 26 to 32 are not implemented yet. Rule 26,
-the reading of `-o` and the default of `-g` were decided on 2026-12-03. Rule 32 and the two
-switches for default disjointness, one for each file, were decided on 2026-12-06.
+**Status: in progress.** The first four layers of the
+[implementation order](#implementation-order) are implemented, and with them every rule. The
+first is the command line: `-o` and `-g`, and the names of the two files. The second is a node
+shape for every class, with a property shape for each of its attributes, typed and counted (rules
+1 to 20). The third is enumerations: `sh:in` on an attribute typed by one, and a node shape for
+each (rules 21 to 25). The fourth is the hierarchy, the generalization sets and default
+disjointness with its two switches (rules 26 to 32). The fifth, the expected shapes graphs of the
+scenarios and the documentation, is not done yet. Rule 26, the reading of `-o` and the default of
+`-g` were decided on 2026-12-03. Rule 32 and the two switches for default disjointness, one for
+each file, were decided on 2026-12-06.
 The points under [Still open](#still-open) are unanswered. This document specifies
 what a second writer produces from the same model as the ontology: a
 [SHACL](https://www.w3.org/TR/shacl/) shapes graph.
@@ -243,7 +245,9 @@ A generalization set is written on the shape of its parent:
     A shape with two values for `sh:class` asks for an instance of both, so its negation says
     that no node is both.
 30. **Incomplete and overlapping** writes nothing.
-31. **A generalization set with fewer than two children** writes nothing, as in the ontology.
+31. **A generalization set with fewer than two children** writes nothing. The ontology writes
+    nothing either, except for a complete and disjoint set, where it writes a disjoint union of
+    the one child. See [Still open](#still-open).
 
 ### Default disjointness
 
@@ -398,6 +402,9 @@ Whether `sh:class` should be made independent of the data graph as well is the f
 ## Diagnostics
 
 The writer returns its diagnostics as the OWL writer does. Both codes are new.
+`GlobalDisjointnessRelaxed` is not a diagnostic of either writer. The classifiers default
+disjointness covers are worked out once, for both files, and the translation reports what was
+left out (rule 32).
 
 | Situation | Severity | Code |
 |-----------|----------|------|
@@ -419,6 +426,10 @@ writes. A case of this kind has the usual TSV input, and two more files:
 
 A golden alone would show that the tool writes the graph that was predicted. The data graph shows
 that the prediction means what the diagram means.
+
+A case may have more than one data graph or golden, each with a name before the ending:
+`<case>.data-with-hierarchy.ttl` beside `<case>.data.ttl`, and `<case>.left-out.shapes.ttl` for
+what a switch makes of the shapes graph.
 
 Cases live under `src/test/resources/cases/shacl/<group>/`. They are translated with the ontology
 prefix `ex:http://example.com/ns#`, the namespace of the examples in the specification, and their
@@ -492,6 +503,12 @@ One layer at a time, each with its cases:
    Implemented, with the example of §4.8.3 in the group `specification` and the other cases in
    the group `enumeration`.
 4. Generalization sets and default disjointness (rules 26 to 32).
+
+   Implemented, with the example of §2.1.3.2 in the group `specification` and the other cases in
+   the groups `generalization` and `disjointness`. The cases of the earlier layers with two
+   classifiers that default disjointness covers gained the shape of rule 32 in their goldens.
+   `--no-shacl-global-disjointness` came with this layer. The choice of the classifiers moved out
+   of the OWL writer, so that both writers are given the same ones.
 5. Expected shapes graphs for the scenarios, and the documentation: `README.md`, `CLAUDE.md`, the
    writer and test `CONTEXT.md` files, and the changelog.
 
@@ -572,3 +589,9 @@ that date. The others have not.
    an earlier version passes `-o employer.owl` and now gets `employer.owl.owl` without a word. A
    warning for a name that ends in `.owl`, `.rdf` or `.ttl` would say so. It would also be given
    to someone who wants that name.
+6. **What a complete and disjoint generalization set with one child should say.** The two files
+   disagree on it. Rule 31 writes nothing. The ontology writes a disjoint union of the one child,
+   which makes the parent equivalent to the child, and which OWL 2 does not allow: a disjoint
+   union needs two classes. Either the ontology should write nothing as well, or both files
+   should say that every instance of the parent is an instance of the child. For a complete and
+   overlapping set with one child both files write nothing already.

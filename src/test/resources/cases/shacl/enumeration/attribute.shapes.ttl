@@ -19,3 +19,8 @@ ex:PaymentScheduleShape a sh:NodeShape ;
   sh:targetClass ex:PaymentSchedule ;
   rdfs:label "PaymentSchedule" ;
   sh:in ( <http://example.com/ns#PaymentSchedule/Daily> <http://example.com/ns#PaymentSchedule/Monthly> <http://example.com/ns#PaymentSchedule/Weekly> ) .
+
+# Rule 32: a class and an enumeration without parents. No node is an instance of both.
+[] a sh:NodeShape ;
+  sh:targetClass ex:PaymentSchedule , ex:Renumeration ;
+  sh:xone ( [ sh:class ex:PaymentSchedule ] [ sh:class ex:Renumeration ] ) .

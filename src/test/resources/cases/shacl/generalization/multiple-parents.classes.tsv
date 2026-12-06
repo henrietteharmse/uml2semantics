@@ -1,0 +1,4 @@
+Name	Curie	Definition	Parents
+Person			
+Worker			
+Employee			Person|Worker

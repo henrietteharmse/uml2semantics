@@ -38,9 +38,9 @@ enum DiagnosticCode:
   /** A multiplicity of the form [*, n] — an unbounded minimum is meaningless. */
   case UnboundedMinMultiplicity
   /**
-   * Classifiers were dropped from the global disjointness axiom because declaring them disjoint
-   * would contradict the model: ancestors of a multiply-inherited class, or enumerations that
-   * share a value.
+   * Classifiers were left out of the default disjointness assumption, in the ontology and in the
+   * shapes graph, because declaring them disjoint would contradict the model: ancestors of a
+   * multiply-inherited class, or enumerations that share a value.
    */
   case GlobalDisjointnessRelaxed
   /** A name or curie was used for both a class and an enumeration; the second use was dropped. */

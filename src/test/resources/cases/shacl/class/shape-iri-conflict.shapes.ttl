@@ -10,3 +10,9 @@ ex:PersonShapeShape a sh:NodeShape ;
   sh:targetClass ex:PersonShape ;
   rdfs:label "PersonShape" ;
   rdfs:comment "The outline of a person." .
+
+# Rule 32: default disjointness covers Person although Person has no shape of its own. The shape
+# below has no IRI, so it cannot take the IRI of anything.
+[] a sh:NodeShape ;
+  sh:targetClass ex:Person , ex:PersonShape ;
+  sh:xone ( [ sh:class ex:Person ] [ sh:class ex:PersonShape ] ) .

@@ -1,0 +1,7 @@
+# Carol is a Person and not an Employee. Nothing is written for the set, so she is not reported.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:Alice a ex:Employee .
+ex:Carol a ex:Person .

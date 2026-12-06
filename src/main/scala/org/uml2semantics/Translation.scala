@@ -6,7 +6,7 @@ import org.uml2semantics.inline.Code
 import org.uml2semantics.model.PrefixNamespace
 import org.uml2semantics.model.cache.{AttributeCache, ClassCache, EnumerationCache}
 import org.uml2semantics.reader.{ReaderHelper, TSVReader, XMIReader}
-import org.uml2semantics.writer.{UML2OWLWriter, UML2SHACLWriter}
+import org.uml2semantics.writer.{DefaultDisjointness, UML2OWLWriter, UML2SHACLWriter}
 
 import java.io.File
 
@@ -86,6 +86,19 @@ def translate(input: InputParameters): TranslationResult =
   // give it its values.
   ReaderHelper.reportEnumerationsWithoutValues(diagnostics)
 
+  // The default disjointness assumption is worked out once, for both files, so that they state it
+  // about the same classifiers. Each file has a switch of its own for leaving it out. A classifier
+  // that had to be left out of the assumption is reported once, and only when a file that is
+  // written states the assumption: otherwise nothing that was written was relaxed.
+  val defaultDisjointness = DefaultDisjointness.of(ClassCache.getClasses, EnumerationCache.getEnumerations)
+  val ontologyStatesDisjointness = input.generate.contains(Output.OWL) && input.owlGlobalDisjointness
+  val shapesStateDisjointness = input.generate.contains(Output.SHACL) && input.shaclGlobalDisjointness
+  if input.output.isDefined && (ontologyStatesDisjointness || shapesStateDisjointness) then
+    diagnostics.addAll(defaultDisjointness.relaxations)
+
+  def classifiersDisjointIn(fileStatesDisjointness: Boolean): Set[String] =
+    if fileStatesDisjointness then defaultDisjointness.classifierIRIs else Set.empty
+
   // Each file is named from -o alone, so neither depends on the other being written. One file
   // failing to be written does not stop the other.
   val writtenFile = input.output.filter(_ => input.generate.contains(Output.OWL)).flatMap { output =>
@@ -95,7 +108,7 @@ def translate(input: InputParameters): TranslationResult =
       ClassCache.getClasses,
       AttributeCache.getAttributes,
       EnumerationCache.getEnumerations,
-      input.owlGlobalDisjointness,
+      classifiersDisjointIn(ontologyStatesDisjointness),
       input.generateEnumerationValues)
     val writerDiagnostics = owlWriter.generateOWL
     diagnostics.addAll(writerDiagnostics)
@@ -109,7 +122,8 @@ def translate(input: InputParameters): TranslationResult =
         ClassCache.getClasses,
         AttributeCache.getAttributes,
         EnumerationCache.getEnumerations,
-        PrefixNamespace.getPrefixNamespaces)
+        PrefixNamespace.getPrefixNamespaces,
+        classifiersDisjointIn(shapesStateDisjointness))
       val writerDiagnostics = shaclWriter.generateSHACL
       diagnostics.addAll(writerDiagnostics)
       Option.when(!writerDiagnostics.exists(_.code == DiagnosticCode.ShapesGraphSaveFailed))(shapesFile)

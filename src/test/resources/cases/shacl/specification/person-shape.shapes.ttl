@@ -21,3 +21,9 @@ ex:PersonShape a sh:NodeShape ;
 ex:CompanyShape a sh:NodeShape ;
   sh:targetClass ex:Company ;
   rdfs:label "Company" .
+
+# Rule 32, which the example of the specification does not have: Company and Person have no
+# parents, so no node is an instance of both.
+[] a sh:NodeShape ;
+  sh:targetClass ex:Company , ex:Person ;
+  sh:xone ( [ sh:class ex:Company ] [ sh:class ex:Person ] ) .

@@ -18,15 +18,20 @@ import scala.util.{Failure, Success, Using}
  * `docs/specs/shacl-shapes.md`. The rule numbers in the comments below are the rules of that
  * document.
  *
- * Implemented so far: the file and its prefixes, a node shape for every class with a property
- * shape for each of its attributes, typed and counted, and a node shape for every enumeration
- * (rules 1 to 25). Still to come: generalization and default disjointness (rules 26 to 32).
+ * It writes the file and its prefixes, a node shape for every class with a property shape for each
+ * of its attributes, typed and counted, a node shape for every enumeration, the hierarchy and the
+ * generalization sets, and the default disjointness assumption (rules 1 to 32).
+ *
+ * `disjointClassifierIRIs` are the classifiers the default disjointness assumption covers, as
+ * `DefaultDisjointness` worked them out for every writer. With --no-shacl-global-disjointness
+ * there are none.
  */
 class UML2SHACLWriter(shapesFile: File,
                       classes: Set[UMLClass],
                       attributes: Set[UMLAttribute],
                       enumerations: Set[UMLEnumeration],
-                      prefixes: Set[PrefixNamespace]):
+                      prefixes: Set[PrefixNamespace],
+                      disjointClassifierIRIs: Set[String] = Set.empty):
 
   private val logger = Logger("UML2SHACLWriter")
   private val diagnostics = new Diagnostics
@@ -46,6 +51,27 @@ class UML2SHACLWriter(shapesFile: File,
    */
   private val attributesByClassIRI: Map[String, Set[UMLAttribute]] =
     attributes.groupBy(_.attributeIdentity.classIdentity.getIRI)
+
+  /** The children of each class, by the IRI of the class, over all of its generalization sets. */
+  private val childIRIsByParentIRI: Map[String, Set[String]] =
+    classes.toSeq.map(umlClass => umlClass.getIRI ->
+        umlClass.children.setOfGeneralizationSets.flatMap(_.generalizationSet.map(_.getIRI)))
+      .groupMapReduce((parentIRI, _) => parentIRI)((_, childIRIs) => childIRIs)(_ ++ _)
+
+  /**
+   * Rule 26: every class below the class at `classIRI`, at any depth. The class itself is not
+   * one of them, also when a generalization cycle leads back to it.
+   */
+  private def descendantsOf(classIRI: String): Set[String] =
+    val descendants = scala.collection.mutable.Set[String]()
+    val pending = scala.collection.mutable.Stack[String]()
+    pending.pushAll(childIRIsByParentIRI.getOrElse(classIRI, Set.empty))
+    while pending.nonEmpty do
+      val descendant = pending.pop()
+      // A generalization cycle would otherwise loop forever; `add` reports whether this is new.
+      if descendant != classIRI && descendants.add(descendant) then
+        pending.pushAll(childIRIsByParentIRI.getOrElse(descendant, Set.empty))
+    descendants.toSet
 
   /**
    * Rule 2: the prefixes SHACL itself needs, then every prefix configured with -p or -x. They only
@@ -84,11 +110,70 @@ class UML2SHACLWriter(shapesFile: File,
       definition.filter(_.nonEmpty).foreach(nodeShape.addProperty(RDFS.comment, _))
       Some(nodeShape)
 
-  /** Rules 4 to 8: the shape of a class, with a property shape for each attribute of the class. */
+  /**
+   * Rules 4 to 8: the shape of a class, with a property shape for each attribute of the class.
+   *
+   * Rule 26: the shape also targets every descendant of the class. An employee is then validated
+   * against the shape of `Person` whether or not the data graph says that `Employee` is a subclass
+   * of `Person`, which is where SHACL by itself would look for it.
+   */
   private def createClassShape(umlClass: UMLClass): Unit =
-    createNodeShape(umlClass, "class", umlClass.classDefinitionOption.map(_.definition)).foreach(nodeShape =>
+    createNodeShape(umlClass, "class", umlClass.classDefinitionOption.map(_.definition)).foreach { nodeShape =>
+      descendantsOf(umlClass.getIRI).toSeq.sorted.foreach(descendantIRI =>
+        nodeShape.addProperty(SHACLM.targetClass, shapesGraph.createResource(descendantIRI)))
       attributesByClassIRI.getOrElse(umlClass.getIRI, Set.empty).toSeq.sortBy(_.getIRI)
-        .foreach(umlAttribute => nodeShape.addProperty(SHACLM.property, createPropertyShape(umlAttribute))))
+        .foreach(umlAttribute => nodeShape.addProperty(SHACLM.property, createPropertyShape(umlAttribute)))
+      constrainGeneralizationSets(nodeShape, umlClass)
+    }
+
+  /** A new shape that asks a node to be an instance of each of the classes at `classIRIs`. */
+  private def instanceOf(classIRIs: String*): Resource =
+    classIRIs.foldLeft(shapesGraph.createResource())((shape, classIRI) =>
+      shape.addProperty(SHACLM.class_, shapesGraph.createResource(classIRI)))
+
+  /** A new list with one shape per class, each asking for an instance of that class, in the order given. */
+  private def instanceOfEach(classIRIs: Seq[String]): RDFList =
+    shapesGraph.createList(classIRIs.map(instanceOf(_): RDFNode).iterator.asJava)
+
+  /**
+   * Rules 27 to 31: each generalization set of the class, written on the shape of the class, which
+   * is the parent of the set. The children are taken in the order of their IRIs (rule 3).
+   */
+  private def constrainGeneralizationSets(nodeShape: Resource, umlClass: UMLClass): Unit =
+    umlClass.children.setOfGeneralizationSets.toSeq
+      .map(generalizationSet => generalizationSet -> generalizationSet.generalizationSet.toSeq.map(_.getIRI).distinct.sorted)
+      .sortBy((_, childIRIs) => childIRIs.mkString(" "))
+      // Rule 31: a set with one child writes nothing, whatever its constraints are.
+      .filter((_, childIRIs) => childIRIs.size > 1)
+      .foreach { (generalizationSet, childIRIs) =>
+        (generalizationSet.coveringConstraint, generalizationSet.disjointConstraint) match
+          // Rule 27: an instance of the parent is an instance of exactly one child.
+          case (CoveringConstraint.Complete, DisjointConstraint.Disjoint) =>
+            nodeShape.addProperty(SHACLM.xone, instanceOfEach(childIRIs))
+          // Rule 28: an instance of the parent is an instance of at least one child.
+          case (CoveringConstraint.Complete, DisjointConstraint.Overlapping) =>
+            nodeShape.addProperty(SHACLM.or, instanceOfEach(childIRIs))
+          // Rule 29: no node is an instance of two children. A shape with two values for sh:class
+          // asks for an instance of both, and sh:not turns that down, one pair at a time.
+          case (CoveringConstraint.Incomplete, DisjointConstraint.Disjoint) =>
+            childIRIs.combinations(2).foreach(pair => nodeShape.addProperty(SHACLM.not, instanceOf(pair*)))
+          // Rule 30.
+          case (CoveringConstraint.Incomplete, DisjointConstraint.Overlapping) =>
+      }
+
+  /**
+   * Rule 32: the default disjointness assumption, as one shape without an IRI. It targets every
+   * classifier the assumption covers, and asks a focus node to be an instance of exactly one of
+   * them. A focus node is an instance of at least one, being a target, so this says that no node
+   * is an instance of two. Fewer than two classifiers have nothing to be disjoint from.
+   */
+  private def createDefaultDisjointnessShape(): Unit =
+    val classifierIRIs = disjointClassifierIRIs.toSeq.sorted
+    if classifierIRIs.size > 1 then
+      val nodeShape = shapesGraph.createResource().addProperty(RDF.`type`, SHACLM.NodeShape)
+      classifierIRIs.foreach(classifierIRI =>
+        nodeShape.addProperty(SHACLM.targetClass, shapesGraph.createResource(classifierIRI)))
+      nodeShape.addProperty(SHACLM.xone, instanceOfEach(classifierIRIs))
 
   /**
    * Rules 22 to 24: the shape of an enumeration. A node that claims to be of the enumeration must
@@ -170,6 +255,7 @@ class UML2SHACLWriter(shapesFile: File,
     // In the order of their IRIs, so that a diagnostic of one run is the diagnostic of the next.
     classes.toSeq.sortBy(_.getIRI).foreach(createClassShape)
     enumerations.toSeq.sortBy(_.getIRI).foreach(createEnumerationShape)
+    createDefaultDisjointnessShape()
 
     // The OWL API creates the directory of the ontology file, so the shapes file gets the same.
     Option(shapesFile.getParentFile).foreach(_.mkdirs())

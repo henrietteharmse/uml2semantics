@@ -21,8 +21,10 @@ class GeneralizationSuite extends Uml2SemanticsSuite:
   }
 
   test("a pipe-separated Parents cell yields one subclass axiom per parent") {
-    assertNoDiagnostics(
-      runCase("tsv/generalization/multiple-parents", Seq("--no-owl-global-disjointness")))
+    // Both switches, because both files are written: with the one for the ontology alone, the shapes
+    // graph would still state the assumption, and Person and Worker being left out of it is reported.
+    assertNoDiagnostics(runCase("tsv/generalization/multiple-parents",
+      Seq("--no-owl-global-disjointness", "--no-shacl-global-disjointness")))
   }
 
   test("a parent may be declared below its child") {

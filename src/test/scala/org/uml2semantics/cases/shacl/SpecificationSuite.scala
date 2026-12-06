@@ -56,3 +56,16 @@ class SpecificationSuite extends ShapesSuite:
     assertValidationResults("shacl/specification/in", result,
       ("ex:StormPony", "ex:color", "sh:InConstraintComponent"))
   }
+
+  test("§2.1.3.2: a node typed by a child is checked against the shape of the parent") {
+    val result = runShapesCase("shacl/specification/target-class")
+    assertNoDiagnostics(result)
+    assertValidationResults("shacl/specification/target-class", result,
+      ("ex:Who", "ex:name", "sh:MinCountConstraintComponent"))
+  }
+
+  test("§2.1.3.2: the same holds when the data graph does not say that the child is a subclass") {
+    val result = runShapesCase("shacl/specification/target-class")
+    assertValidationResultsOf("shacl/specification/target-class", "data-without-subclass", result,
+      ("ex:Who", "ex:name", "sh:MinCountConstraintComponent"))
+  }

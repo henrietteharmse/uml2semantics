@@ -1,0 +1,15 @@
+# Rule 31: a generalization set with fewer than two children writes nothing, whatever its
+# constraints are. Here they are complete and disjoint, which with two children gives sh:xone.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+ex:PersonShape a sh:NodeShape ;
+  sh:targetClass ex:Person , ex:Employee ;
+  rdfs:label "Person" .
+
+ex:EmployeeShape a sh:NodeShape ;
+  sh:targetClass ex:Employee ;
+  rdfs:label "Employee" .

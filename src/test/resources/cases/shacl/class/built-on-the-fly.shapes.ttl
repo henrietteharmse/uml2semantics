@@ -16,3 +16,8 @@ ex:PersonShape a sh:NodeShape ;
 ex:AddressShape a sh:NodeShape ;
   sh:targetClass ex:Address ;
   rdfs:label "Address" .
+
+# Rule 32: a class built on the fly takes part in default disjointness as any other.
+[] a sh:NodeShape ;
+  sh:targetClass ex:Address , ex:Person ;
+  sh:xone ( [ sh:class ex:Address ] [ sh:class ex:Person ] ) .

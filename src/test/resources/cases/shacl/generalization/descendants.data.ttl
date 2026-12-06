@@ -1,0 +1,11 @@
+# The data graph says nothing about the hierarchy. Pat is a Person with a name. Eve is an
+# Employee without a name, and is reported against the shape of Person. Mia is a Manager with
+# neither a name nor an employee number, and is reported against the shapes of Person and of
+# Employee.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:Pat a ex:Person ; ex:name "Pat" .
+ex:Eve a ex:Employee ; ex:employeeNumber "E1" .
+ex:Mia a ex:Manager .

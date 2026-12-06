@@ -1,0 +1,10 @@
+# Nothing is asked of an instance of Person, so nobody is reported: not Carol, an instance of no
+# child, and not Dave, an instance of both.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:Alice a ex:Employee .
+ex:Bob   a ex:Person , ex:Employer .
+ex:Carol a ex:Person .
+ex:Dave  a ex:Employee , ex:Employer .

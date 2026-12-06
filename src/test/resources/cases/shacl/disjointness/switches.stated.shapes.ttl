@@ -1,0 +1,19 @@
+# The shapes graph of two unrelated classes when it states the default disjointness assumption:
+# without --no-shacl-global-disjointness, whatever --no-owl-global-disjointness says.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+ex:PersonShape a sh:NodeShape ;
+  sh:targetClass ex:Person ;
+  rdfs:label "Person" .
+
+ex:AddressShape a sh:NodeShape ;
+  sh:targetClass ex:Address ;
+  rdfs:label "Address" .
+
+[] a sh:NodeShape ;
+  sh:targetClass ex:Address , ex:Person ;
+  sh:xone ( [ sh:class ex:Address ] [ sh:class ex:Person ] ) .

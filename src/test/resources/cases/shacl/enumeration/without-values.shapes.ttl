@@ -18,3 +18,8 @@ ex:StatusShape a sh:NodeShape ;
   sh:targetClass ex:Status ;
   rdfs:label "Status" ;
   rdfs:comment "How far a task has come." .
+
+# Rule 32: an enumeration without values takes part in default disjointness as any other.
+[] a sh:NodeShape ;
+  sh:targetClass ex:Status , ex:Task ;
+  sh:xone ( [ sh:class ex:Status ] [ sh:class ex:Task ] ) .

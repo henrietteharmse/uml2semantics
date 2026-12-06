@@ -1,0 +1,30 @@
+# Rule 26: the shape of a class targets the class and every class below it, at any depth.
+# Manager is a child of Employee, and Employee a child of Person. Person is the only class
+# without a parent, so rule 32 writes nothing.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+ex:PersonShape a sh:NodeShape ;
+  sh:targetClass ex:Person , ex:Employee , ex:Manager ;
+  rdfs:label "Person" ;
+  sh:property [ sh:path ex:name ;
+                sh:name "name" ;
+                sh:datatype xsd:string ;
+                sh:minCount 1 ;
+                sh:maxCount 1 ] .
+
+ex:EmployeeShape a sh:NodeShape ;
+  sh:targetClass ex:Employee , ex:Manager ;
+  rdfs:label "Employee" ;
+  sh:property [ sh:path ex:employeeNumber ;
+                sh:name "employeeNumber" ;
+                sh:datatype xsd:string ;
+                sh:minCount 1 ;
+                sh:maxCount 1 ] .
+
+ex:ManagerShape a sh:NodeShape ;
+  sh:targetClass ex:Manager ;
+  rdfs:label "Manager" .

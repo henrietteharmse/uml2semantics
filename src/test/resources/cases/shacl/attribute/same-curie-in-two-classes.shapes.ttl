@@ -25,3 +25,8 @@ ex:FilmShape a sh:NodeShape ;
                 sh:description "A title of a film, in some language." ;
                 sh:datatype rdf:langString ;
                 sh:minCount 1 ] .
+
+# Rule 32: Book and Film have no parents. No node is an instance of both.
+[] a sh:NodeShape ;
+  sh:targetClass ex:Book , ex:Film ;
+  sh:xone ( [ sh:class ex:Book ] [ sh:class ex:Film ] ) .

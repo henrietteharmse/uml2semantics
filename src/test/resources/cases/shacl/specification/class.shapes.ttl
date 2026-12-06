@@ -16,3 +16,9 @@ ex:PersonShape a sh:NodeShape ;
 ex:PostalAddressShape a sh:NodeShape ;
   sh:targetClass ex:PostalAddress ;
   rdfs:label "PostalAddress" .
+
+# Rule 32, which the example of the specification does not have: Person and PostalAddress have
+# no parents, so no node is an instance of both.
+[] a sh:NodeShape ;
+  sh:targetClass ex:Person , ex:PostalAddress ;
+  sh:xone ( [ sh:class ex:Person ] [ sh:class ex:PostalAddress ] ) .

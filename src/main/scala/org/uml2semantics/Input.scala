@@ -10,6 +10,10 @@ import java.io.File
 /**
  * What the command line asks for. `output` is the name the files are written under, without an
  * extension: `ontologyFileFor` and `shapesFileFor` make the name of each file from it.
+ *
+ * The default disjointness assumption has a switch for each file. `owlGlobalDisjointness` says
+ * whether the ontology states it, `shaclGlobalDisjointness` whether the shapes graph does, and
+ * neither says anything about the other file.
  */
 case class InputParameters(classesTsv: Option[File] = None,
                            attributesTsv: Option[File] = None,
@@ -18,6 +22,7 @@ case class InputParameters(classesTsv: Option[File] = None,
                            xmiFile: Option[File] = None,
                            overrides: String = "TSV",
                            owlGlobalDisjointness: Boolean = true,
+                           shaclGlobalDisjointness: Boolean = true,
                            generateEnumerationValues: Boolean = true,
                            output: Option[String] = None,
                            generate: Set[Output] = Set(Output.OWL, Output.SHACL),

@@ -1,0 +1,8 @@
+# Alice is a Person and Home an Address. Odd is both, and is reported, for the node itself.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:Alice a ex:Person .
+ex:Home  a ex:Address .
+ex:Odd   a ex:Person , ex:Address .

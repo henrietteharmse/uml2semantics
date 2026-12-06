@@ -1,0 +1,11 @@
+# Alice, Bob and Dave are each an instance of at least one child. Dave is an instance of both,
+# which an overlapping set allows. Carol is a Person and an instance of no child, and is
+# reported, for the node itself.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:Alice a ex:Employee .
+ex:Bob   a ex:Person , ex:Employer .
+ex:Carol a ex:Person .
+ex:Dave  a ex:Employee , ex:Employer .

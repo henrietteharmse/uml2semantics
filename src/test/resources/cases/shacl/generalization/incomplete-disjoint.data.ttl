@@ -1,0 +1,12 @@
+# Carol is a Person and an instance of no child, which an incomplete set allows. Dave is an
+# Employee and an Employer, and is reported once, for that pair. Erin is all three, and is
+# reported three times, once for each pair.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:Alice a ex:Employee .
+ex:Bob   a ex:Person , ex:Employer .
+ex:Carol a ex:Person .
+ex:Dave  a ex:Employee , ex:Employer .
+ex:Erin  a ex:Employee , ex:Employer , ex:Volunteer .

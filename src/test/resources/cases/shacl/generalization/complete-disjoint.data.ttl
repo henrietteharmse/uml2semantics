@@ -1,0 +1,11 @@
+# Alice is an Employee, and Bob a Person who is an Employer: each is an instance of exactly one
+# child. Carol is a Person and an instance of no child. Dave is an instance of both. Carol and
+# Dave are reported, for the node itself.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:Alice a ex:Employee .
+ex:Bob   a ex:Person , ex:Employer .
+ex:Carol a ex:Person .
+ex:Dave  a ex:Employee , ex:Employer .
