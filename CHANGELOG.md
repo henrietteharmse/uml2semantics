@@ -24,6 +24,15 @@ requests that GitHub generates.
   values are still read. The one-of of every enumeration adds nominals, which
   can make reasoning over a model with many enumerations very slow.
 
+### Changed
+
+- An attribute without a type is left out of the ontology. It used to become an
+  object property with a domain and no range, which was a guess: nothing in the
+  diagram says whether it is an object property or a data property. The
+  restriction its multiplicity put on the class is gone with it. The attribute
+  is still reported as `BlankAttributeType`, so give it a type to have it
+  translated.
+
 ## [0.1.0] - 2026-11-27 - Automated releases and Zenodo archiving
 
 No change to the translation itself; this release introduces the release

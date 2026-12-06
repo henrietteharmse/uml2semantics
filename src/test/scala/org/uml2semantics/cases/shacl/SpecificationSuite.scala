@@ -1,8 +1,5 @@
 package org.uml2semantics.cases.shacl
 
-import org.uml2semantics.diagnostics.DiagnosticCode.BlankAttributeType
-import org.uml2semantics.diagnostics.DiagnosticSeverity.Warning
-
 /**
  * Cases taken from the examples of the SHACL specification, https://www.w3.org/TR/shacl/. Each
  * models what the example constrains as a class diagram, and validates the data graph of the
@@ -39,14 +36,14 @@ class SpecificationSuite extends ShapesSuite:
 
   test("§4.2.1: sh:minCount reports a missing value") {
     val result = runShapesCase("shacl/specification/min-count")
-    assertDiagnostics(result, Warning -> BlankAttributeType)
+    assertNoDiagnostics(result)
     assertValidationResults("shacl/specification/min-count", result,
       ("ex:Bob", "ex:name", "sh:MinCountConstraintComponent"))
   }
 
   test("§4.2.2: sh:maxCount accepts a single value") {
     val result = runShapesCase("shacl/specification/max-count")
-    assertDiagnostics(result, Warning -> BlankAttributeType)
+    assertNoDiagnostics(result)
     assertValidationResults("shacl/specification/max-count", result)
   }
 

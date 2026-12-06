@@ -5,15 +5,10 @@ Prefix(xsd:=<http://www.w3.org/2001/XMLSchema#>)
 
 Ontology(<https://uml2semantics.com/test/ontology>
 
-  # A blank type leaves the attribute genuinely untyped: an object property with a domain and no
-  # range. The modeller drafting an ontology through UML gets a usable property; the modeller
-  # translating a finished diagram gets a warning telling them a type is missing.
+  # A blank type leaves the attribute untyped. Nothing says whether it is an object property or a
+  # data property, so the ontology has no property for it: no declaration, no domain, and no
+  # restriction for its multiplicity of [1,1]. The warning tells the modeller a type is missing.
   Declaration(Class(:Person))
   AnnotationAssertion(rdfs:label :Person "Person")
   AnnotationAssertion(rdfs:comment :Person "A human being.")
-  Declaration(ObjectProperty(<https://uml2semantics.com/test/ontology/Person#name>))
-  AnnotationAssertion(rdfs:label <https://uml2semantics.com/test/ontology/Person#name> "name")
-  AnnotationAssertion(rdfs:comment <https://uml2semantics.com/test/ontology/Person#name> "The name of a person.")
-  ObjectPropertyDomain(<https://uml2semantics.com/test/ontology/Person#name> :Person)
-  SubClassOf(:Person ObjectExactCardinality(1 <https://uml2semantics.com/test/ontology/Person#name> owl:Thing))
 )

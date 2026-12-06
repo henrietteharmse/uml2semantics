@@ -19,7 +19,7 @@ class AttributeTypeSuite extends ShapesSuite:
       ("ex:Bob", "ex:note", "sh:NodeKindConstraintComponent"))
   }
 
-  test("an attribute without a type gets no constraint on its values") {
+  test("an attribute without a type gets no property shape, and is warned about") {
     val result = runShapesCase("shacl/attribute-type/untyped")
     assertDiagnostics(result, Warning -> BlankAttributeType)
     assertValidationResults("shacl/attribute-type/untyped", result)

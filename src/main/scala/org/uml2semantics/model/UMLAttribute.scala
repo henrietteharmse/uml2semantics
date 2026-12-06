@@ -341,14 +341,19 @@ object UMLAttribute:
      * modeller use this tool: one translating a finished UML diagram, for whom a missing type is an
      * omission, and one drafting an ontology through UML because they are not fluent in OWL, for
      * whom an untyped attribute is a legitimate intermediate state. Since the tool cannot tell them
-     * apart, it accepts the attribute and warns.
+     * apart, it accepts the attribute into the model and warns.
+     *
+     * What becomes of it is up to each writer. Both leave it out: nothing says whether it is an
+     * object property or a data property, so the ontology has no property for it, and the shapes
+     * graph has no property shape for what the ontology does not have.
      */
     def withType(attributeType: String,
                  diagnostics: Diagnostics = Diagnostics.discarding,
                  location: Option[SourceLocation] = None): AttributeBuilder =
       if attributeType.isBlank then
         diagnostics.warn(DiagnosticCode.BlankAttributeType,
-          "No type given; the attribute becomes an object property with a domain but no range.",
+          "No type given. The attribute is left out of the ontology and of the shapes graph, because " +
+            "nothing says whether it is an object property or a data property.",
           location)
         this.typeOfAttribute = None
       else

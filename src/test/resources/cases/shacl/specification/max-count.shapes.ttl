@@ -1,5 +1,6 @@
 # Rule 19 and section 4.2.2 of the SHACL specification: a max that is a number becomes
-# sh:maxCount. The attribute has no type, as the property of the example has none (rule 16).
+# sh:maxCount. The property of the example has no type. An attribute without one gets no
+# property shape (rule 16), so birthDate is given the type of the value in the example, a string.
 
 @prefix ex:   <http://example.com/ns#> .
 @prefix sh:   <http://www.w3.org/ns/shacl#> .
@@ -11,4 +12,5 @@ ex:PersonShape a sh:NodeShape ;
   rdfs:label "Person" ;
   sh:property [ sh:path ex:birthDate ;
                 sh:name "birthDate" ;
+                sh:datatype xsd:string ;
                 sh:maxCount 1 ] .

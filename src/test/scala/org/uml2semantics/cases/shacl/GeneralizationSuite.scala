@@ -11,9 +11,9 @@ import org.uml2semantics.diagnostics.DiagnosticSeverity.Warning
  * is always incomplete and overlapping.
  *
  * The data graphs type each node by every class it is meant to be an instance of, and say nothing
- * about the hierarchy unless a case is about that. `sh:class` takes the hierarchy from the data
- * graph, which is the first point under "Still open" in the specification, and these cases do not
- * depend on how it is answered.
+ * about the hierarchy unless a case is about that. `sh:class` takes the hierarchy from the graph
+ * that is validated (decision 8 of the specification), which is why data is validated together
+ * with the ontology. Typing each node in full stands in for that here.
  */
 class GeneralizationSuite extends ShapesSuite:
 

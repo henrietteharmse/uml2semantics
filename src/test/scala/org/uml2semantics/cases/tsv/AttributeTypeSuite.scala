@@ -28,7 +28,7 @@ class AttributeTypeSuite extends Uml2SemanticsSuite:
     assertNoDiagnostics(runCase("tsv/attribute-type/unknown-type-becomes-class"))
   }
 
-  test("a blank type yields an untyped object property and warns") {
+  test("an attribute with a blank type is left out of the ontology, with a warning") {
     val result = runCase("tsv/attribute-type/blank-type")
     assertDiagnostics(result, Warning -> BlankAttributeType)
   }

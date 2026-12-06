@@ -121,7 +121,10 @@ class UML2SHACLWriter(shapesFile: File,
     createNodeShape(umlClass, "class", umlClass.classDefinitionOption.map(_.definition)).foreach { nodeShape =>
       descendantsOf(umlClass.getIRI).toSeq.sorted.foreach(descendantIRI =>
         nodeShape.addProperty(SHACLM.targetClass, shapesGraph.createResource(descendantIRI)))
-      attributesByClassIRI.getOrElse(umlClass.getIRI, Set.empty).toSeq.sortBy(_.getIRI)
+      // Rule 16: an attribute without a type gets no property shape, as it gets no property in the
+      // ontology. The model reported it as `BlankAttributeType` when it was read.
+      attributesByClassIRI.getOrElse(umlClass.getIRI, Set.empty).toSeq
+        .filter(_.typeOfAttribute.isDefined).sortBy(_.getIRI)
         .foreach(umlAttribute => nodeShape.addProperty(SHACLM.property, createPropertyShape(umlAttribute)))
       constrainGeneralizationSets(nodeShape, umlClass)
     }
@@ -210,7 +213,7 @@ class UML2SHACLWriter(shapesFile: File,
     constrainCount(propertyShape, umlAttribute)
     propertyShape
 
-  /** Rules 12 to 17, 21 and 24: what the values of the attribute must be. */
+  /** Rules 12 to 15, 17, 21 and 24: what the values of the attribute must be. */
   private def constrainType(propertyShape: Resource, umlAttribute: UMLAttribute): Unit =
     umlAttribute.typeOfAttribute match
       // Rule 13. No literal has the datatype rdfs:Literal, so sh:datatype would reject every value.
@@ -229,7 +232,7 @@ class UML2SHACLWriter(shapesFile: File,
           case Some(values) => propertyShape.addProperty(SHACLM.in, values)
           case None =>
             propertyShape.addProperty(SHACLM.class_, shapesGraph.createResource(enumerationIdentity.getIRI))
-      // Rule 16.
+      // Rule 16 keeps an attribute without a type from getting a property shape at all.
       case None =>
 
   /**

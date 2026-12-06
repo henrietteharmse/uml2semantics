@@ -9,7 +9,9 @@ each (rules 21 to 25). The fourth is the hierarchy, the generalization sets and 
 disjointness with its two switches (rules 26 to 32). The fifth, the expected shapes graphs of the
 scenarios and the documentation, is not done yet. Rule 26, the reading of `-o` and the default of
 `-g` were decided on 2026-12-03. Rule 32 and the two switches for default disjointness, one for
-each file, were decided on 2026-12-06.
+each file, were decided on 2026-12-06. So was how the shapes graph is meant to be used: together
+with the ontology, which is why `sh:class` is written as it is (decision 8). Decision 9, that an
+attribute without a type is left out of both files, was decided and implemented on the same day.
 The points under [Still open](#still-open) are unanswered. This document specifies
 what a second writer produces from the same model as the ontology: a
 [SHACL](https://www.w3.org/TR/shacl/) shapes graph.
@@ -168,8 +170,9 @@ other than the default, and all of SHACL-SPARQL.
     `rdfs:Literal`, so `sh:datatype rdfs:Literal` would reject every value.
 14. **A class of the diagram** becomes `sh:class` with the IRI of the class.
 15. **A curie naming an external class** becomes `sh:class` with the IRI the curie expands to.
-16. **No type** leaves the property shape without a constraint on its values. The multiplicity
-    still applies.
+16. **No type** writes no property shape. The attribute is left out of the shapes graph, as it
+    is left out of the ontology (decision 9), and its multiplicity is not checked. It was
+    reported as `BlankAttributeType` when it was read.
 17. **An enumeration** is rule 21.
 
 ### Multiplicity
@@ -234,8 +237,7 @@ other than the default, and all of SHACL-SPARQL.
     an enumeration (rule 22) is not affected, because an enumeration has no descendants.
 
     `sh:class` is not changed by this rule. See [Validating](#validating).
-
-A generalization set is written on the shape of its parent:
+    A generalization set is written on the shape of its parent.
 
 27. **Complete and disjoint** becomes `sh:xone` over one `[ sh:class Child ]` per child: an
     instance of the parent is an instance of exactly one child.
@@ -375,12 +377,34 @@ without the `rdfs:subClassOf` triples in the data graph, once each time.
 
 ## Validating
 
-Rule 26 makes the targets of the shapes independent of the data graph. A node typed `Employee`
-is validated against the shape of `Person` whether or not the data graph says that `Employee` is
-a subclass of `Person`.
+The shapes graph is meant to be used together with the ontology (decision 8). The data is
+validated in one graph with the ontology the tool writes, ideally in a triple store that has the
+ontology loaded as rules and infers from it. The graph that is validated then holds the
+generalizations of the diagram as `rdfs:subClassOf` triples, and after inference a node typed
+`Employee` is typed `Person` as well. Every `sh:class` the rules write follows the hierarchy.
 
-`sh:class` still takes the hierarchy from the data graph. Where the data graph does not hold the
-generalizations of the diagram:
+Inference changes how one fault is reported. The ontology gives an attribute typed by a class
+that class as its range, so a value of another class is inferred to be an instance of the class
+of the attribute as well, and `sh:class` (rule 14) finds it in order. The fault is reported where
+the diagram says the two classes are disjoint: by the shape of rule 32, or by the generalization
+set of rule 27 or 29. Where they are not disjoint nothing is reported, and by the ontology
+nothing is wrong.
+
+This was checked with the SHACL validator and the RDFS reasoner of Apache Jena 5.3.0, on a
+`Company` with `contact: Person [0,*]`, `Employee` as a child of `Person`, and two values of
+`contact`, one typed `Employee` and one typed `Company`:
+
+| What is validated | Results |
+|-------------------|---------|
+| The data alone | Both values, for `sh:class` |
+| The data and the ontology, without inference | The value typed `Company`, for `sh:class` |
+| The data and the ontology, with inference | The value typed `Company`, for the `sh:xone` of rule 32 |
+
+Rule 26 does not depend on any of this. A node typed `Employee` is validated against the shape
+of `Person` whether or not the graph says that `Employee` is a subclass of `Person`.
+
+Data validated on its own, without the ontology, is not what the shapes graph is written for.
+What happens then:
 
 | Rule | What happens | Noticed? |
 |------|--------------|----------|
@@ -389,15 +413,8 @@ generalizations of the diagram:
 | 29, a node typed by a descendant of each of two disjoint children | Nothing is reported | No |
 | 32, a node typed by a descendant of each of two unrelated classes | Nothing is reported. The shape of rule 32 targets the classes at the top only, so the node is not even a focus node of it | No |
 
-So a data graph with class-typed attributes or generalization sets is still best validated
-together with the generalizations. The ontology the tool writes holds them, as
-`rdfs:subClassOf` triples.
-
 The ontology also types every value of an enumeration, which rule 22 then checks and finds in
 order.
-
-Whether `sh:class` should be made independent of the data graph as well is the first point under
-[Still open](#still-open).
 
 ## Diagnostics
 
@@ -435,19 +452,21 @@ Cases live under `src/test/resources/cases/shacl/<group>/`. They are translated 
 prefix `ex:http://example.com/ns#`, the namespace of the examples in the specification, and their
 attributes are given curies such as `ex:ssn`, so that the paths are the ones the examples use.
 
-An example is adapted in two ways, and only these:
+An example is adapted in three ways, and only these:
 
 - **Its focus nodes are typed.** Most examples choose their focus nodes with `sh:targetNode`. A
   diagram has no way to name a node, so the class of the case is added as the type of each.
 - **What a diagram cannot say is left out**, and so are the results that depend on it.
+- **An attribute is given a type where the example has none.** An attribute without a type gets
+  no property shape (rule 16). The type is that of the values in the example, and adds no result.
 
 | Example | What the case models | Expected results |
 |---------|----------------------|------------------|
 | §1.4, `ex:PersonShape` | `Person` with `ssn: xsd:string [0,1]` and `worksFor: Company [0,*]` | `ex:Bob` for `sh:maxCount` on `ex:ssn`, `ex:Calvin` for `sh:class` on `ex:worksFor`. Not the two results that come from `sh:pattern` and `sh:closed`. |
 | §4.1.1, `sh:class` | `Person` with `address: PostalAddress [0,*]` | `ex:Carol` |
 | §4.1.2, `sh:datatype` | `Person` with `age: xsd:integer [0,*]` | `ex:Bob`, and `ex:Carol` whose value is an `xsd:int` (rule 34) |
-| §4.2.1, `sh:minCount` | `Person` with `name [1,*]`, untyped | `ex:Bob` |
-| §4.2.2, `sh:maxCount` | `Person` with `birthDate [0,1]`, untyped | None. The example conforms. |
+| §4.2.1, `sh:minCount` | `Person` with `name: xsd:string [1,*]` | `ex:Bob` |
+| §4.2.2, `sh:maxCount` | `Person` with `birthDate: xsd:string [0,1]`, the value of the example being a plain string | None. The example conforms. |
 | §4.8.3, `sh:in` | `Pony` with `color: Color [0,*]`, and the enumeration `Color` with the values `ex:Pink` and `ex:Purple` | None for `ex:RainbowPony`. A second pony with another colour is added, and is reported. |
 | §2.1.3.2, second example | `Person` with a mandatory attribute, and its child `Doctor` | `ex:Who`, a `Doctor`, is checked as a `Person`. `ex:House` is not a target. A variant without the `rdfs:subClassOf` triple gives the same results (rule 26). |
 
@@ -462,7 +481,7 @@ Rules with no example in the specification get cases of their own:
 
 - **Multiplicity**, one case per row of the table under rule 19, mirroring the TSV multiplicity
   group.
-- **`rdfs:Literal`** (rule 13), an untyped attribute (rule 16) and a curie type (rule 15).
+- **`rdfs:Literal`** (rule 13), an attribute without a type (rule 16) and a curie type (rule 15).
 - **An enumeration without values** (rule 24) and the shape of an enumeration (rule 22).
 - **The four generalization set combinations** (rules 27 to 30). The examples of §4.6.3 and
   §4.6.4 choose between properties, not between classes. These cases read XMI, because TSV cannot
@@ -562,34 +581,56 @@ that date. The others have not.
    `employer.owl.owl`.
 7. **Both files by default.** Decided on 2026-12-03. The first proposal defaulted to `owl`, so
    that existing command lines wrote what they wrote. They change with decision 6 anyway.
+8. **`sh:class` takes the hierarchy from the graph that is validated.** Decided on 2026-12-06:
+   data is validated together with the ontology, ideally in a triple store that has the ontology
+   loaded as rules and infers from it, so that a node typed `Employee` is a `Person` there as
+   well. See [Validating](#validating).
+
+   The other way to write it was, for a class with descendants,
+   `sh:or ( [ sh:class ex:Employee ] [ sh:class ex:Manager ] [ sh:class ex:Person ] )` in place
+   of `sh:class ex:Person`, and the descendants as further targets of the shape of rule 32. It
+   was checked and accepts an `Employee` without the `rdfs:subClassOf` triples. It was not chosen
+   because the ontology supplies them, and it would have cost a longer shapes graph, results
+   that name `sh:or` and not the class that was expected, and a property shape that no longer
+   states the type of its attribute as `sh:class`.
+
+   Rule 26 stays. Used this way the targets it adds select nodes that the hierarchy selects
+   already, and a node selected twice is validated once.
+9. **An attribute without a type is left out of both files.** Decided on 2026-12-06. Nothing in
+   the diagram says whether it is an object property or a data property, so the ontology writes
+   no property for it, and with the property go its domain and the restriction its multiplicity
+   puts on the class. Until now the ontology made it an object property with a domain and no
+   range, which was a guess. The attribute is still read into the model and still reported as
+   `BlankAttributeType`.
+
+   The shapes graph leaves it out as well (rule 16). A property shape with the path and the
+   multiplicity and no constraint on the values was the other way. It takes neither side, so the
+   reason above does not apply to it, and it was what rule 16 said at first. It was not chosen
+   because the two files would then not cover the same attributes: the shapes graph would name a
+   property the ontology does not have. The price is that the multiplicity of such an attribute
+   is not checked.
+
+   Both were implemented on the same day, with the cases `tsv/attribute-type/blank-type` and
+   `shacl/attribute-type/untyped`. The cases for §4.2.1 and §4.2.2 had attributes without a type
+   and were given one. The decision came from the question whether rule 16 should exclude
+   literals, to agree with the object property the ontology used to write.
 
 ## Still open
 
-1. **Whether `sh:class` should be independent of the data graph too.** Rule 26 settles the
-   targets of the shapes of classes. `sh:class` in rules 14, 27 to 29 and 32, and the targets of
-   the shape of rule 32, still need the `rdfs:subClassOf` triples, with the effects listed under
-   [Validating](#validating). The alternative is to write, for a
-   class with descendants, `sh:or ( [ sh:class ex:Employee ] [ sh:class ex:Manager ]
-   [ sh:class ex:Person ] )` in place of `sh:class ex:Person`. It was checked and accepts an
-   `Employee` without the triples. The cost is a longer shapes graph, and a result that names
-   `sh:or` and not `sh:class`.
-2. **Whether an untyped attribute should exclude literals.** The ontology makes it an object
-   property. Rule 16 says nothing about its values, so a literal conforms to the shape and
-   contradicts the ontology. `sh:nodeKind sh:BlankNodeOrIRI` would align the two.
-3. **Whether the shapes graph should name itself.** Rule 1 gives it no IRI and no
+1. **Whether the shapes graph should name itself.** Rule 1 gives it no IRI and no
    `owl:imports` of the ontology. The stub of the writer takes a shapes graph IRI, which suggests
    one was intended.
-4. **Where the shape of a class given by a curie lives.** Rule 4 adds `Shape` to the IRI of the
+2. **Where the shape of a class given by a curie lives.** Rule 4 adds `Shape` to the IRI of the
    class, whatever that IRI is. The shape of a class with the curie `foaf:Person` is therefore
    `foaf:PersonShape`, an IRI in a namespace the modeller does not own. Decision 1 turned down
    the class as its own shape for a reason of the same kind. The alternative is to name such a
    shape under the ontology prefix, which needs a rule for what the name is and for two curies
    with the same local part.
-5. **Whether a name that ends in an extension should be reported.** A command line written for
+3. **Whether a name that ends in an extension should be reported.** A command line written for
    an earlier version passes `-o employer.owl` and now gets `employer.owl.owl` without a word. A
    warning for a name that ends in `.owl`, `.rdf` or `.ttl` would say so. It would also be given
    to someone who wants that name.
-6. **What a complete and disjoint generalization set with one child should say.** The two files
+4. **What a complete and disjoint generalization set with one child should say.** The two files
    disagree on it. Rule 31 writes nothing. The ontology writes a disjoint union of the one child,
    which makes the parent equivalent to the child, and which OWL 2 does not allow: a disjoint
    union needs two classes. Either the ontology should write nothing as well, or both files

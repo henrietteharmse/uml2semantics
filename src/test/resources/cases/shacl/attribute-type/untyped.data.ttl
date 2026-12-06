@@ -1,7 +1,9 @@
-# Any value conforms, a literal as well as an IRI.
+# Nothing is asked of knows. Alice knows an IRI, Carol knows a literal and an IRI, although the
+# multiplicity of knows is [1,1], and Dave knows no one. All three conform.
 
 @prefix ex:  <http://example.com/ns#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-ex:Alice a ex:Person ; ex:knows ex:Bob .
-ex:Carol a ex:Person ; ex:knows "Bob" .
+ex:Alice a ex:Person ; ex:name "Alice" ; ex:knows ex:Bob .
+ex:Carol a ex:Person ; ex:name "Carol" ; ex:knows "Bob" , ex:Dave .
+ex:Dave  a ex:Person ; ex:name "Dave" .

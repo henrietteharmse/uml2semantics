@@ -67,8 +67,12 @@ class UML2OWLWriter(ontologyIRI: String,
 
     logger.trace(s"createAndAnnotateOWLAttribute: umlAttribute=$umlAttribute, errorMessages=$errorMessages ${Code.source}")
     val owlClass = dataFactory.getOWLClass(umlAttribute.attributeIdentity.classIdentity.getIRI)
-    val owlProperty = umlAttribute.typeOfAttribute.map { attributeType =>
-      attributeType match
+    // An attribute without a type is left out of the ontology. Nothing in the diagram says whether
+    // it is an object property or a data property, and OWL has no property that is neither. With
+    // the property go its domain and the restriction its multiplicity would put on the class. The
+    // model reported it as `BlankAttributeType` when it was read.
+    umlAttribute.typeOfAttribute.foreach { attributeType =>
+      val owlProperty = attributeType match
         case UMLXMLDataType(attributeType) =>
           createDataProperty(umlAttribute, owlClass, attributeType, errorMessages)
         case CurieBasedUMLClassAttributeType(attributeType) =>
@@ -78,13 +82,11 @@ class UML2OWLWriter(ontologyIRI: String,
         // An enumeration is translated to a class, so an attribute typed by one ranges over that class.
         case UMLEnumerationType(attributeType) =>
           createObjectProperty(umlAttribute, owlClass, attributeType, errorMessages)
-    }.getOrElse {
-      createObjectProperty(umlAttribute, owlClass, errorMessages)
-    }
 
-    umlAttribute.definition.foreach(attributeDefinition =>
-      createDefinitionAnnotation(owlProperty, attributeDefinition.definition, errorMessages))
-    createLabelAnnotation(owlProperty, umlAttribute.getLabel, errorMessages)
+      umlAttribute.definition.foreach(attributeDefinition =>
+        createDefinitionAnnotation(owlProperty, attributeDefinition.definition, errorMessages))
+      createLabelAnnotation(owlProperty, umlAttribute.getLabel, errorMessages)
+    }
     errorMessages
 
 
@@ -113,15 +115,6 @@ class UML2OWLWriter(ontologyIRI: String,
     val owlObjectPropertyRangeAxiom = dataFactory.getOWLObjectPropertyRangeAxiom(owlObjectProperty, owlRange)
     if manager.addAxiom(ontology, owlObjectPropertyRangeAxiom) == UNSUCCESSFULLY then
       errorMessages += s"Could not create range axiom for $owlObjectProperty with range=$owlRange"
-    createObjectExistentialRestrictions(umlAttribute, domain, owlObjectProperty, errorMessages)
-    owlObjectProperty
-
-  private def createObjectProperty(umlAttribute: UMLAttribute, domain: OWLClass,
-                                   errorMessages: mutable.Buffer[String]): OWLObjectProperty =
-    val owlObjectProperty = dataFactory.getOWLObjectProperty(umlAttribute.getIRI)
-    val owlObjectPropertyDomainAxiom = dataFactory.getOWLObjectPropertyDomainAxiom(owlObjectProperty, domain)
-    if manager.addAxiom(ontology, owlObjectPropertyDomainAxiom) == UNSUCCESSFULLY then
-      errorMessages += s"Could not create domain axiom for $owlObjectProperty with domain=$domain"
     createObjectExistentialRestrictions(umlAttribute, domain, owlObjectProperty, errorMessages)
     owlObjectProperty
 

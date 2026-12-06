@@ -8,7 +8,7 @@ Mapping the cached UML model to semantic-web artifacts. `UML2OWLWriter` (working
 - **Attribute translation** — depends on the attribute type:
   - *supported data type* → an `owl:DatatypeProperty` with the owning class as domain and the datatype as range;
   - *class or curie type* → an `owl:ObjectProperty` with the owning class as domain and the type class as range;
-  - *untyped* → an `owl:ObjectProperty` with a domain but no range;
+  - *untyped* → nothing. Nothing in the diagram says whether the attribute is an object property or a data property, so no property is written, and with it go the domain and the multiplicity restriction on the class. The model has already reported it as `BlankAttributeType`;
   - *enumeration type* → an `owl:ObjectProperty` with the owning class as domain and the enumeration's class as range.
   Properties get the same label/definition annotations as classes.
 - **Enumeration translation** — a UML enumeration becomes a declared `owl:Class`, labelled and commented like a class and made equivalent to the `ObjectOneOf` of its values. Each *enumeration value* becomes a declared `owl:NamedIndividual` with a class assertion to that class, a label, and its definition as `rdfs:comment`. The values are declared pairwise different in one `DifferentIndividuals` axiom, since OWL makes no unique name assumption. The class assertion is entailed by the equivalence but is stated, so it is visible without a reasoner.
