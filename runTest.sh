@@ -15,9 +15,9 @@ echo "BASE_DIR: $BASE_DIR"
 
 mkdir -p "$BASE_DIR/test-output/employer"
 
+
 java -jar "$BASE_DIR/target/scala-3.6.3/uml2semantics.jar" \
--m "$BASE_DIR/src/test/resources/scenarios/employer-generalization/input/xmi/sparx/WithGeneralizationSet-CompleteDisjoint.xml" \
+-m "$BASE_DIR/src/test/resources/scenarios/employer-generalization/input/xmi/sparx/WithoutGeneralizationSet.xml" \
 -i "https://uml2semantics.com/examples/employer" \
 -x "foaf:http://xmlns.com/foaf/0.1/,vcard:http://www.w3.org/2006/vcard/ns#,dct:http://purl.org/dc/terms/,dctype:http://purl.org/dc/dcmitype/,dct:http://purl.org/dc/terms/,prov:http://www.w3.org/ns/prov#,skos:http://www.w3.org/2004/02/skos/core#,sdo:http://schema.org/" \
--g owl \
--o "$BASE_DIR/src/test/resources/scenarios/employer-generalization/expected/WithGeneralizationSet-CompleteDisjoint"
+-o "$BASE_DIR/test-output/employer/WithoutGeneralizationSet"

@@ -69,6 +69,9 @@ are described under Changed.
   class is gone with it. The attribute is still reported as
   `BlankAttributeType`, so give it a type to have it translated.
 
+## [0.1.2] - Cleanup of examples and citation
+- Cleaned up examples and corrected citation.
+
 ## [0.1.1]
 
 ### Added
