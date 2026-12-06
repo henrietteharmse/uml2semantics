@@ -1,0 +1,60 @@
+PREFIX owl:           <http://www.w3.org/2002/07/owl#>
+PREFIX rdf:           <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:          <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX sh:            <http://www.w3.org/ns/shacl#>
+PREFIX uml2ont:       <https://uml2semantics.com/ontology/>
+PREFIX uml2ont-shape: <https://uml2semantics.com/ontology/shapes/>
+PREFIX xsd:           <http://www.w3.org/2001/XMLSchema#>
+
+uml2ont-shape:EmployeeShape
+        rdf:type        sh:NodeShape;
+        rdfs:comment    "An employee is someone who does work for an employer for which they get compensated.";
+        rdfs:label      "Employee";
+        sh:property     [ sh:class     uml2ont:Employer;
+                          sh:maxCount  1;
+                          sh:minCount  1;
+                          sh:name      "isEmployedBy";
+                          sh:path      <https://uml2semantics.com/ontology/Employee#isEmployedBy>
+                        ];
+        sh:targetClass  uml2ont:Employee .
+
+uml2ont-shape:PersonShape
+        rdf:type        sh:NodeShape;
+        rdfs:comment    "A person is a human being.";
+        rdfs:label      "Person";
+        sh:not          [ sh:class  uml2ont:Employer , uml2ont:Employee ];
+        sh:property     [ sh:datatype     xsd:dateTime;
+                          sh:description  "The date on which this person was born.";
+                          sh:maxCount     1;
+                          sh:minCount     1;
+                          sh:name         "dateOfBirth";
+                          sh:path         <https://uml2semantics.com/ontology/Person#dateOfBirth>
+                        ];
+        sh:property     [ sh:datatype     xsd:string;
+                          sh:description  "The family name of the person.";
+                          sh:maxCount     1;
+                          sh:minCount     1;
+                          sh:name         "surname";
+                          sh:path         <https://uml2semantics.com/ontology/Person#surname>
+                        ];
+        sh:property     [ sh:datatype     xsd:string;
+                          sh:description  "The given name of the person.";
+                          sh:maxCount     1;
+                          sh:minCount     1;
+                          sh:name         "name";
+                          sh:path         <https://uml2semantics.com/ontology/Person#name>
+                        ];
+        sh:targetClass  uml2ont:Person , uml2ont:Employer , uml2ont:Employee .
+
+uml2ont:shapes  rdf:type  owl:Ontology .
+
+uml2ont-shape:EmployerShape
+        rdf:type        sh:NodeShape;
+        rdfs:comment    "An employer is someone that employs 1 or more persons.";
+        rdfs:label      "Employer";
+        sh:property     [ sh:class     uml2ont:Employee;
+                          sh:minCount  1;
+                          sh:name      "employs";
+                          sh:path      <https://uml2semantics.com/ontology/Employer#employs>
+                        ];
+        sh:targetClass  uml2ont:Employer .

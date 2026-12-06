@@ -1,24 +1,15 @@
 # SHACL specification: shapes for a UML class diagram
 
-**Status: in progress.** The first four layers of the
-[implementation order](#implementation-order) are implemented, and with them every rule. The
-first is the command line: `-o` and `-g`, and the names of the two files. The second is a node
-shape for every class, with a property shape for each of its attributes, typed and counted (rules
-1 to 20). The third is enumerations: `sh:in` on an attribute typed by one, and a node shape for
-each (rules 21 to 25). The fourth is the hierarchy, the generalization sets and default
-disjointness with its two switches (rules 26 to 32). The fifth, the expected shapes graphs of the
-scenarios and the documentation, is not done yet. Rule 26, the reading of `-o` and the default of
-`-g` were decided on 2026-12-03. Rule 32 and the two switches for default disjointness, one for
-each file, were decided on 2026-12-06. So was how the shapes graph is meant to be used: together
-with the ontology, which is why `sh:class` is written as it is (decision 8). Decision 9, that an
-attribute without a type is left out of both files, was decided and implemented on the same day.
-Decision 10, that the shapes graph has a namespace and an IRI of its own, given with `-s` or made
-from the ontology prefix, was decided and implemented on the same day. So was decision 11, that a
-name given with `-o` that ends in an extension is reported, and decision 12, that a complete
-generalization set with one child makes every instance of the parent an instance of that child,
-in both files. Nothing is [still open](#still-open). This document specifies what a second
-writer produces from the same model as the ontology: a [SHACL](https://www.w3.org/TR/shacl/)
-shapes graph.
+**Status: implemented.** All five layers of the [implementation order](#implementation-order)
+are implemented, and with them every rule: the command line, a node shape for every class with a
+property shape for each of its attributes (rules 1 to 20), enumerations (rules 21 to 25), the
+hierarchy, the generalization sets and default disjointness (rules 26 to 32), and the expected
+shapes graphs of the scenarios with the documentation. Decisions 4 to 12 were confirmed on the
+dates they name, between 2026-12-03 and 2026-12-06. Decisions 1 to 3 are implemented as proposed
+and have not been confirmed. Nothing is [still open](#still-open).
+
+This document specifies what a second writer produces from the same model as the ontology: a
+[SHACL](https://www.w3.org/TR/shacl/) shapes graph.
 
 The ontology says what the classes of a diagram *mean*. The shapes graph says what data about
 them must *look like*, so that a data graph can be checked against the diagram: every attribute
@@ -592,8 +583,8 @@ Rules with no example in the specification get cases of their own:
   `OutputNameHasExtension`: a name that ends in each of the three extensions and in another
   case, a name that ends in any other extension, and what the warning names with `-g owl`.
 
-Each scenario also gets an expected shapes graph beside its expected ontology, captured and
-reviewed as the expected ontologies are.
+Each scenario also has an expected shapes graph beside each expected ontology, `<name>-shape.ttl`
+beside `<name>.owl`, captured and reviewed as the expected ontologies are.
 
 ## Implementation order
 
@@ -627,6 +618,12 @@ One layer at a time, each with its cases:
    of the OWL writer, so that both writers are given the same ones.
 5. Expected shapes graphs for the scenarios, and the documentation: `README.md`, `CLAUDE.md`, the
    writer and test `CONTEXT.md` files, and the changelog.
+
+   Implemented. Each expected ontology of a scenario has its expected shapes graph beside it,
+   `<name>-shape.ttl`, written by the tool and reviewed against the rules, and `ScenarioSuite`
+   checks both in one run. The reader `CONTEXT.md` and `CONTEXT-MAP.md` changed as well. The
+   changelog lists everything under `[Unreleased]`, including the entry for an attribute without
+   a type, which stood under a version that was released without it.
 
 ## Decisions
 

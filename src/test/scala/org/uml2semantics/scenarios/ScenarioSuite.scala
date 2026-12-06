@@ -1,12 +1,13 @@
 package org.uml2semantics.scenarios
 
-import org.uml2semantics.utility.OntologyAssertions
-import org.uml2semantics.{Uml2SemanticsSuite, translateFromArguments}
+import org.uml2semantics.utility.{OntologyAssertions, ShapesAssertions}
+import org.uml2semantics.{Uml2SemanticsSuite, shapesFileFor, translateFromArguments}
 
 import java.io.File
 
 /**
- * Checks every expected ontology of every scenario against what the tool writes today.
+ * Checks every expected ontology of every scenario, and the expected shapes graph beside it,
+ * against what the tool writes today.
  *
  * A scenario is a directory under `src/test/resources/scenarios`, holding one model in up to two
  * encodings:
@@ -16,8 +17,13 @@ import java.io.File
  *  - `expected/tsv/<scenario>.owl` is the translation of the TSV files under `input/tsv`, and gets
  *    one test in every scenario that has that directory.
  *
+ * Beside each expected ontology `<name>.owl` stands the expected shapes graph `<name>-shape.ttl`,
+ * named as the tool names the two files it writes from one `-o`. One run writes both, and the
+ * test that checks the ontology checks the shapes graph too.
+ *
  * The tests are found on disk and not listed here, so an expected ontology cannot be added without
- * being checked, and TSV files cannot be added without an expected ontology.
+ * being checked, or without an expected shapes graph, and TSV files cannot be added without an
+ * expected ontology.
  *
  * A scenario shows that the behaviours the cases isolate compose in a realistic model. When one of
  * these tests fails after a deliberate change to the translation, the expected file is written
@@ -55,7 +61,8 @@ class ScenarioSuite extends Uml2SemanticsSuite:
 
   /**
    * Translates `inputArguments` under the name `output`, to which the tool adds the extension of
-   * each file it writes, and asserts a clean run whose ontology matches `expected`.
+   * each file it writes, and asserts a clean run whose ontology matches `expected` and whose
+   * shapes graph matches the expected shapes graph beside it.
    */
   private def assertTranslatesTo(expected: File, output: File, inputArguments: Seq[String]): Unit =
     output.getParentFile.mkdirs()
@@ -72,6 +79,13 @@ class ScenarioSuite extends Uml2SemanticsSuite:
       OntologyAssertions.loadOntology(ontologyFile),
       OntologyAssertions.loadOntology(expected))
 
+    val expectedShapes = shapesFileFor(expected.getPath.stripSuffix(".owl"))
+    assert(expectedShapes.exists(), s"$expected has no expected shapes graph beside it; expected $expectedShapes")
+    val shapesFile = result.shaclShapesFile.getOrElse(
+      fail(s"No shapes graph was written: ${result.errors.mkString("\n")}"))
+    ShapesAssertions.assertGraphsEqual(ShapesAssertions.loadGraph(shapesFile),
+      ShapesAssertions.loadGraph(expectedShapes))
+
   test("there are expected ontologies to check") {
     assert(xmiExpectedOntologies.nonEmpty, s"Found no expected/*.owl under $scenariosRoot")
     assert(scenariosWithTsv.nonEmpty, s"Found no input/tsv under $scenariosRoot")
@@ -80,7 +94,7 @@ class ScenarioSuite extends Uml2SemanticsSuite:
   xmiExpectedOntologies.foreach { (scenario, expected) =>
     val model = expected.getName.stripSuffix(".owl")
 
-    test(s"${scenario.getName}: $model translates to its expected ontology") {
+    test(s"${scenario.getName}: $model translates to its expected ontology and shapes graph") {
       val xmiExport = new File(scenario, s"input/xmi/sparx/$model.xml")
       assert(xmiExport.exists(), s"$expected has no export to be translated from; expected $xmiExport")
 
@@ -90,7 +104,7 @@ class ScenarioSuite extends Uml2SemanticsSuite:
   }
 
   scenariosWithTsv.foreach { scenario =>
-    test(s"${scenario.getName}: its TSV files translate to their expected ontology") {
+    test(s"${scenario.getName}: its TSV files translate to their expected ontology and shapes graph") {
       val expected = new File(scenario, s"expected/tsv/${scenario.getName}.owl")
       assert(expected.exists(), s"The TSV files of ${scenario.getName} have no expected ontology; expected $expected")
 
