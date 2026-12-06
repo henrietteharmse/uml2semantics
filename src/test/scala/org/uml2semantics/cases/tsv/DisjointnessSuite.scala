@@ -15,9 +15,9 @@ class DisjointnessSuite extends Uml2SemanticsSuite:
     assertNoDiagnostics(runCase("tsv/disjointness/two-unrelated-classes"))
   }
 
-  test("--no-global-disjointness removes the axiom entirely") {
+  test("--no-owl-global-disjointness removes the axiom entirely") {
     assertNoDiagnostics(
-      runCase("tsv/disjointness/flag-disables", Seq("--no-global-disjointness")))
+      runCase("tsv/disjointness/flag-disables", Seq("--no-owl-global-disjointness")))
   }
 
   test("a generalization set's parent stays in the global axiom while its children are excluded") {

@@ -404,8 +404,8 @@ class UML2OWLWriter(ontologyIRI: String,
         diagnostics.warn(DiagnosticCode.GlobalDisjointnessRelaxed,
           s"$childLabel inherits from ${ancestorLabels.mkString(" and ")}, which the default disjointness " +
             s"assumption would have declared mutually disjoint, making $childLabel unsatisfiable. They were " +
-            s"left out of the global disjointness axiom. Use --no-global-disjointness to switch the " +
-            s"assumption off entirely.")
+            s"left out of the global disjointness axiom. Use --no-owl-global-disjointness to leave the " +
+            s"assumption out of the ontology.")
     }
 
   private def createOWLDisjointClassesAxiom(disjointOWLClasses: mutable.Set[OWLClass],
@@ -523,7 +523,7 @@ class UML2OWLWriter(ontologyIRI: String,
           s"Enumerations ${sharingEnumerations.toSeq.map(_.getLabel).sorted.mkString(" and ")} share the " +
             s"value ${valueLabels.toSeq.sorted.mkString(", ")}, so the default disjointness assumption would " +
             s"have made the ontology inconsistent. They were left out of the global disjointness axiom. Use " +
-            s"--no-global-disjointness to switch the assumption off entirely.")
+            s"--no-owl-global-disjointness to leave the assumption out of the ontology.")
       }
 
   private def processUMLClasses: mutable.Buffer[String] =

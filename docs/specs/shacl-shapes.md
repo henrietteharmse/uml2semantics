@@ -5,7 +5,9 @@
 and `-g`, and the names of the two files. The second is a node shape for every class, with a
 property shape for each of its attributes, typed and counted (rules 1 to 20). The third is
 enumerations: `sh:in` on an attribute typed by one, and a node shape for each (rules 21 to 25).
-A shape still targets its own class only, because rules 26 to 32 are still proposed. Rule 26, the reading of `-o` and the default of `-g` were decided on 2026-12-03.
+A shape still targets its own class only, because rules 26 to 32 are not implemented yet. Rule 26,
+the reading of `-o` and the default of `-g` were decided on 2026-12-03. Rule 32 and the two
+switches for default disjointness, one for each file, were decided on 2026-12-06.
 The points under [Still open](#still-open) are unanswered. This document specifies
 what a second writer produces from the same model as the ontology: a
 [SHACL](https://www.w3.org/TR/shacl/) shapes graph.
@@ -34,6 +36,8 @@ are the usual ones.
 |------|---------|
 | `-o`, `--output` | The name of the files to write, without an extension. Required. |
 | `-g`, `--generate` | What to write: a comma-separated list of `owl` and `shacl`. Defaults to both. |
+| `--no-owl-global-disjointness` | Leaves the default disjointness assumption out of the ontology. It was `--no-global-disjointness`. |
+| `--no-shacl-global-disjointness` | Leaves the default disjointness assumption out of the shapes graph. |
 
 - **The name.** `-o` no longer names the ontology file. It gives one name, and the tool makes the
   name of each file from it: `.owl` is added for the ontology and `-shape.ttl` for the shapes
@@ -64,8 +68,31 @@ are the usual ones.
   effect on it.
 - **`-p` and `-x`** decide IRIs in the model, and so in both files.
 - **`--no-enumeration-values`** has no effect on the shapes graph (rule 25).
-- **`--no-global-disjointness`** switches off rule 32, as it switches off the disjointness axiom
-  of the ontology.
+- **Default disjointness** has one switch for each file, and neither switch touches the other
+  file.
+
+  `--no-owl-global-disjointness` leaves the disjointness axiom out of the ontology. It is the
+  switch that was `--no-global-disjointness`, renamed because it no longer speaks for every file.
+  The old name is gone, and a command line that uses it is rejected when the arguments are
+  parsed.
+
+  `--no-shacl-global-disjointness` leaves the shape of rule 32 out of the shapes graph.
+
+  | Switches | Ontology | Shapes graph |
+  |----------|----------|--------------|
+  | Neither | Disjointness axiom | Shape of rule 32 |
+  | `--no-owl-global-disjointness` | Nothing | Shape of rule 32 |
+  | `--no-shacl-global-disjointness` | Disjointness axiom | Nothing |
+  | Both | Nothing | Nothing |
+
+  A model that never meant the assumption needs both switches when both files are written. With
+  one of them the two files disagree: the second row checks data for what the ontology does not
+  say, and the third lets data conform that the ontology says cannot exist. The third is for a
+  diagram that means the assumption, checked against data that may type a node by two unrelated
+  classes.
+
+  A switch for a file that is not written changes nothing and is not reported, as
+  `--no-shacl-global-disjointness` with `-g owl`.
 
 `TranslationResult` gains the shapes file beside the ontology file, each present when it was
 written.
@@ -224,10 +251,16 @@ A generalization set is written on the shape of its parent:
     `sh:targetClass` values are the classifiers the assumption covers, and it has one `sh:xone`
     over one `[ sh:class C ]` per classifier. A focus node is an instance of at least one of
     them, being a target, so exactly one means that no node is an instance of two. The
-    classifiers are the ones the OWL writer selects: classes with no parents and no shared
-    descendants, and enumerations that share no value. A relaxation is reported as
-    `GlobalDisjointnessRelaxed`, once per run, whichever files are written. Fewer than two
-    classifiers write nothing, and so does `--no-global-disjointness`.
+    classifiers are the ones the axiom of the ontology covers: classes with no parents and no
+    shared descendants, and enumerations that share no value. They are the same whether or not
+    the ontology is written, and whether or not it has its axiom. Fewer than two classifiers
+    write nothing, and so does `--no-shacl-global-disjointness`. `--no-owl-global-disjointness`
+    has no effect on the shape.
+
+    A relaxation is reported as `GlobalDisjointnessRelaxed`, once per run, when at least one of
+    the files written states the assumption. So `-g shacl` reports it as `-g owl` does. It is not
+    reported with `-g shacl --no-shacl-global-disjointness`, or with both switches, because
+    nothing written was relaxed.
 
     One shape is used because the size matters. Saying the same on the shape of each classifier
     would take a list of all the others on every one of them.
@@ -423,11 +456,14 @@ Rules with no example in the specification get cases of their own:
 - **The four generalization set combinations** (rules 27 to 30). The examples of §4.6.3 and
   §4.6.4 choose between properties, not between classes. These cases read XMI, because TSV cannot
   state the constraints.
-- **Default disjointness** (rule 32), with and without `--no-global-disjointness`.
+- **Default disjointness** (rule 32): each row of the table of switches under
+  [Command line](#command-line), checking both files, so that each switch is seen to leave the
+  other file alone. `GlobalDisjointnessRelaxed` with `-g shacl`, with and without
+  `--no-shacl-global-disjointness`, and once only when both files state the assumption.
 - **`ShapeIRIConflict`** (rule 8).
 - **The command line**: no `-g`, each value of `-g`, an invalid value, the names of both files
-  for each row of the table under [Command line](#command-line), a name that is rejected, and
-  the long forms `--output` and `--ontology`.
+  for each row of the table under [Command line](#command-line), a name that is rejected, the
+  long forms `--output` and `--ontology`, and the earlier name `--no-global-disjointness`.
 
 Each scenario also gets an expected shapes graph beside its expected ontology, captured and
 reviewed as the expected ontologies are.
@@ -487,7 +523,20 @@ that date. The others have not.
    ways, with its path and as a failure of `sh:node`. The price of targets is that the hierarchy
    is written twice, in the ontology and here, and that the shape of a class high in a large
    hierarchy has a long list of targets.
-5. **Default disjointness is one shape** (rule 32).
+5. **Default disjointness is written, as one shape, with a switch of its own** (rule 32).
+   Decided on 2026-12-06. The question was whether it belongs in the shapes graph at all. No
+   element of the diagram states it, and it reports any node typed by two unrelated classes of
+   the diagram, which data gathered from several sources may well contain. It is written all the
+   same, so that the two files of one diagram agree by default: data that conforms to the shapes
+   does not contradict the ontology on this point.
+
+   Each file has a switch of its own: `--no-owl-global-disjointness` for the ontology and
+   `--no-shacl-global-disjointness` for the shapes graph. The first proposal had
+   `--no-global-disjointness` as the only switch, for both files, so the assumption could not be
+   kept in one and dropped from the other. That switch is now the one for the ontology, and it
+   was renamed so that its name says which file it is for. The price is that every command line
+   that uses the old name changes, that a model which never meant the assumption needs two
+   switches, and that the two files disagree when only one is given.
 6. **`-o` is a name, not a file.** Decided on 2026-12-03. The first proposal kept `-o` as the
    ontology file, extension included, and made the name of the shapes file from it by replacing
    the extension. Now neither file is named after the other. The postfix stays `-shape.ttl`. The
@@ -513,16 +562,13 @@ that date. The others have not.
 3. **Whether the shapes graph should name itself.** Rule 1 gives it no IRI and no
    `owl:imports` of the ontology. The stub of the writer takes a shapes graph IRI, which suggests
    one was intended.
-4. **Whether default disjointness belongs in the shapes graph at all.** Rule 32 follows the
-   ontology. It reports any node typed by two unrelated classes of the diagram, which data
-   gathered from several sources may well contain.
-5. **Where the shape of a class given by a curie lives.** Rule 4 adds `Shape` to the IRI of the
+4. **Where the shape of a class given by a curie lives.** Rule 4 adds `Shape` to the IRI of the
    class, whatever that IRI is. The shape of a class with the curie `foaf:Person` is therefore
    `foaf:PersonShape`, an IRI in a namespace the modeller does not own. Decision 1 turned down
    the class as its own shape for a reason of the same kind. The alternative is to name such a
    shape under the ontology prefix, which needs a rule for what the name is and for two curies
    with the same local part.
-6. **Whether a name that ends in an extension should be reported.** A command line written for
+5. **Whether a name that ends in an extension should be reported.** A command line written for
    an earlier version passes `-o employer.owl` and now gets `employer.owl.owl` without a word. A
    warning for a name that ends in `.owl`, `.rdf` or `.ttl` would say so. It would also be given
    to someone who wants that name.

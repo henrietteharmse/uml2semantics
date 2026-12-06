@@ -88,12 +88,12 @@ val argParser =
       .valueName("<prefixname:prefix>,<prefixname:prefix>...")
       .action((a, c) => c.copy(prefixes = a))
       .text("A list of all the prefixes used in the UML class representation separated by commas."),
-    opt[Unit]("no-global-disjointness")
-      .action((_, c) => c.copy(globalDisjointness = false))
-      .text("Disables the default behavior of making all classes that are not part of a generalization set " +
-        "mutually disjoint. Use this when the model is not meant to assume that classes denote disjoint " +
-        "sets at all; multiple inheritance alone does not need it, since classes that share a subclass " +
-        "are left out of the global axiom anyway."),
+    opt[Unit]("no-owl-global-disjointness")
+      .action((_, c) => c.copy(owlGlobalDisjointness = false))
+      .text("Disables, in the ontology, the default behavior of making all classes that are not part of a " +
+        "generalization set mutually disjoint. Use this when the model is not meant to assume that classes " +
+        "denote disjoint sets at all; multiple inheritance alone does not need it, since classes that share " +
+        "a subclass are left out of the global axiom anyway."),
     opt[Unit]("no-enumeration-values")
       .action((_, c) => c.copy(generateEnumerationValues = false))
       .text("Leaves the values of enumerations out of the ontology: an enumeration is still a class, but " +

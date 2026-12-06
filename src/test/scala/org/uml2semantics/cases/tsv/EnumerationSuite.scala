@@ -234,8 +234,8 @@ class EnumerationSuite extends Uml2SemanticsSuite with EnumerationAssertions:
     assertNoDiagnostics(runCase("tsv/enumeration/globally-disjoint"))
   }
 
-  test("--no-global-disjointness also leaves enumerations out of any disjointness axiom") {
-    assertNoDiagnostics(runCase("tsv/enumeration/no-global-disjointness", Seq("--no-global-disjointness")))
+  test("--no-owl-global-disjointness also leaves enumerations out of any disjointness axiom") {
+    assertNoDiagnostics(runCase("tsv/enumeration/no-global-disjointness", Seq("--no-owl-global-disjointness")))
   }
 
   test("enumerations sharing a value are left out of global disjointness, with a warning") {

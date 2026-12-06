@@ -3,7 +3,7 @@ Prefix(rdfs:=<http://www.w3.org/2000/01/rdf-schema#>)
 
 Ontology(<https://uml2semantics.com/test/ontology>
 
-  # The same input run with --no-global-disjointness: the default assumption is switched off
+  # The same input run with --no-owl-global-disjointness: the default assumption is switched off
   # entirely, so nothing is declared disjoint.
   Declaration(Class(:Person))
   AnnotationAssertion(rdfs:label :Person "Person")

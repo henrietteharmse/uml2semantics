@@ -134,6 +134,11 @@ class CliSuite extends Uml2SemanticsSuite:
       "--ontology", new File(outputDirectory, "earlier/earlier.owl").getPath)), None)
   }
 
+  test("--no-global-disjointness, the name of --no-owl-global-disjointness in earlier versions, fails argument parsing") {
+    assertEquals(translateFromArguments(Seq("-i", ontologyIRI, "-p", ontologyPrefix, "-c", classesTsv,
+      "-o", new File(outputDirectory, "earlier-switch/earlier-switch").getPath, "--no-global-disjointness")), None)
+  }
+
   test("-o is required, whatever -g selects") {
     assertEquals(translateFromArguments(Seq("-i", ontologyIRI, "-p", ontologyPrefix, "-c", classesTsv,
       "-g", "shacl")), None)

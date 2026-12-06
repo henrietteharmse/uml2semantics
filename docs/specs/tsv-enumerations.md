@@ -198,8 +198,8 @@ ObjectProperty: paymentSchedule
 - **Enumeration with one value.** The one-of is written; the different-individuals axiom is not,
   since it needs at least two.
 - **Global disjointness.** Enumeration classes join the global disjointness axiom with the root
-  classes, under the same `--no-global-disjointness` switch. Two enumerations given the same curie
-  for a value share that individual, and declaring them disjoint would make the ontology
+  classes, under the same `--no-owl-global-disjointness` switch. Two enumerations given the same
+  curie for a value share that individual, and declaring them disjoint would make the ontology
   inconsistent. Both are left out of the axiom, reported as `GlobalDisjointnessRelaxed`.
 - **Leaving the values out.** With `--no-enumeration-values` every enumeration is translated as an
   enumeration without values is: a class and nothing more. An attribute typed by it still ranges

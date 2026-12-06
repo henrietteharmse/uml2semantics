@@ -22,7 +22,7 @@ class GeneralizationSuite extends Uml2SemanticsSuite:
 
   test("a pipe-separated Parents cell yields one subclass axiom per parent") {
     assertNoDiagnostics(
-      runCase("tsv/generalization/multiple-parents", Seq("--no-global-disjointness")))
+      runCase("tsv/generalization/multiple-parents", Seq("--no-owl-global-disjointness")))
   }
 
   test("a parent may be declared below its child") {

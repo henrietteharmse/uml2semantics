@@ -95,7 +95,7 @@ def translate(input: InputParameters): TranslationResult =
       ClassCache.getClasses,
       AttributeCache.getAttributes,
       EnumerationCache.getEnumerations,
-      input.globalDisjointness,
+      input.owlGlobalDisjointness,
       input.generateEnumerationValues)
     val writerDiagnostics = owlWriter.generateOWL
     diagnostics.addAll(writerDiagnostics)
