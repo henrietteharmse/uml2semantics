@@ -14,7 +14,7 @@ The release title is optional and becomes the name of the GitHub release. The
 section body becomes the release notes, followed by the list of merged pull
 requests that GitHub generates.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-06 - SHACL shapes graph
 
 Command lines written for an earlier version need two changes: `-o` now takes a
 name without an extension, and `--no-global-disjointness` has a new name. Both
@@ -138,7 +138,8 @@ process it is published with.
 
 First release of uml2semantics.
 
-[Unreleased]: https://github.com/henrietteharmse/uml2semantics/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/henrietteharmse/uml2semantics/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/henrietteharmse/uml2semantics/compare/v0.1.2...v0.2.0
 [0.1.0]: https://github.com/henrietteharmse/uml2semantics/compare/v0.0.5...v0.1.0
 [0.0.5]: https://github.com/henrietteharmse/uml2semantics/compare/v0.0.4...v0.0.5
 [0.0.4]: https://github.com/henrietteharmse/uml2semantics/compare/v0.0.3...v0.0.4
