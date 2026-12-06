@@ -202,10 +202,12 @@ class UML2SHACLWriter(shapesFile: File,
     umlClass.children.setOfGeneralizationSets.toSeq
       .map(generalizationSet => generalizationSet -> generalizationSet.generalizationSet.toSeq.map(_.getIRI).distinct.sorted)
       .sortBy((_, childIRIs) => childIRIs.mkString(" "))
-      // Rule 31: a set with one child writes nothing, whatever its constraints are.
-      .filter((_, childIRIs) => childIRIs.size > 1)
       .foreach { (generalizationSet, childIRIs) =>
         (generalizationSet.coveringConstraint, generalizationSet.disjointConstraint) match
+          // Rule 31: an instance of the parent is an instance of the one child. Whether the set is
+          // disjoint says nothing when there is one child.
+          case (CoveringConstraint.Complete, _) if childIRIs.size == 1 =>
+            nodeShape.addProperty(SHACLM.class_, shapesGraph.createResource(childIRIs.head))
           // Rule 27: an instance of the parent is an instance of exactly one child.
           case (CoveringConstraint.Complete, DisjointConstraint.Disjoint) =>
             nodeShape.addProperty(SHACLM.xone, instanceOfEach(childIRIs))
@@ -213,7 +215,8 @@ class UML2SHACLWriter(shapesFile: File,
           case (CoveringConstraint.Complete, DisjointConstraint.Overlapping) =>
             nodeShape.addProperty(SHACLM.or, instanceOfEach(childIRIs))
           // Rule 29: no node is an instance of two children. A shape with two values for sh:class
-          // asks for an instance of both, and sh:not turns that down, one pair at a time.
+          // asks for an instance of both, and sh:not turns that down, one pair at a time. One
+          // child has no pair, so nothing is written for it (rule 31).
           case (CoveringConstraint.Incomplete, DisjointConstraint.Disjoint) =>
             childIRIs.combinations(2).foreach(pair => nodeShape.addProperty(SHACLM.not, instanceOf(pair*)))
           // Rule 30.

@@ -1,6 +1,6 @@
 package org.uml2semantics.cases.shacl
 
-import org.uml2semantics.diagnostics.DiagnosticCode.GlobalDisjointnessRelaxed
+import org.uml2semantics.diagnostics.DiagnosticCode.{CompleteGeneralizationSetWithOneChild, GlobalDisjointnessRelaxed}
 import org.uml2semantics.diagnostics.DiagnosticSeverity.Warning
 
 /**
@@ -75,8 +75,22 @@ class GeneralizationSuite extends ShapesSuite:
     assertValidationResults("shacl/generalization/incomplete-overlapping", result)
   }
 
-  test("a generalization set with one child writes nothing") {
+  test("complete and disjoint with one child: an instance of the parent is an instance of the child") {
     val result = runShapesCase("shacl/generalization/single-child")
+    assertDiagnostics(result, Warning -> CompleteGeneralizationSetWithOneChild)
+    assertValidationResults("shacl/generalization/single-child", result,
+      ("ex:Carol", "", "sh:ClassConstraintComponent"))
+  }
+
+  test("complete and overlapping with one child: an instance of the parent is an instance of the child") {
+    val result = runShapesCase("shacl/generalization/single-child-complete-overlapping")
+    assertDiagnostics(result, Warning -> CompleteGeneralizationSetWithOneChild)
+    assertValidationResults("shacl/generalization/single-child-complete-overlapping", result,
+      ("ex:Carol", "", "sh:ClassConstraintComponent"))
+  }
+
+  test("incomplete with one child: nothing is asked") {
+    val result = runShapesCase("shacl/generalization/single-child-incomplete")
     assertNoDiagnostics(result)
-    assertValidationResults("shacl/generalization/single-child", result)
+    assertValidationResults("shacl/generalization/single-child-incomplete", result)
   }

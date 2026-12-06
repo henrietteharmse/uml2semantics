@@ -1,4 +1,4 @@
-# Carol is a Person and not an Employee. Nothing is written for the set, so she is not reported.
+# Carol is a Person and not an Employee, the one child of a complete set, so she is reported.
 
 @prefix ex:   <http://example.com/ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .

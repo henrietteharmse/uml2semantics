@@ -124,6 +124,8 @@ def translate(input: InputParameters): TranslationResult =
   // Judged here and not by a reader, because one source may declare an enumeration and the other
   // give it its values.
   ReaderHelper.reportEnumerationsWithoutValues(diagnostics)
+  // Judged here for the same reason, and because it is said once, for both files.
+  ReaderHelper.reportCompleteGeneralizationSetsWithOneChild(diagnostics)
 
   // The default disjointness assumption is worked out once, for both files, so that they state it
   // about the same classifiers. Each file has a switch of its own for leaving it out. A classifier

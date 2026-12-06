@@ -1,0 +1,13 @@
+Prefix(:=<https://uml2semantics.com/test/ontology/>)
+Prefix(rdfs:=<http://www.w3.org/2000/01/rdf-schema#>)
+
+Ontology(<https://uml2semantics.com/test/ontology>
+
+  # An incomplete and disjoint generalization set with one child: the subclass axiom and nothing
+  # more. Disjointness needs two classes, and nothing says every Person is an Employee.
+  Declaration(Class(:Person))
+  AnnotationAssertion(rdfs:label :Person "Person")
+  Declaration(Class(:Employee))
+  AnnotationAssertion(rdfs:label :Employee "Employee")
+  SubClassOf(:Employee :Person)
+)

@@ -206,7 +206,7 @@ class UML2OWLWriter(ontologyIRI: String,
 
 
   private def createCompleteDisjointChildren(owlClass: OWLClass, generalizationSet: UMLGeneralizationSet,
-                                             errorMessages: mutable.Buffer[String]) =
+                                             errorMessages: mutable.Buffer[String]): Unit =
     logger.trace(s"createCompleteDisjointChildren: owlClass=$owlClass, generalizationSet=$generalizationSet, " +
       s"errorMessages=$errorMessages ${Code.source}")
 
@@ -218,11 +218,16 @@ class UML2OWLWriter(ontologyIRI: String,
       completeDisjointClassesAsIRIs += childClass.getIRI
       createOWLSubClassAxiom(childClass, owlClass, errorMessages)
     }
-    createOWLDisjointUnionAxiom(owlClass, completeDisjointOWLClasses, errorMessages)
+    // A disjoint union needs two classes. With one child only "complete" says something: every
+    // instance of the parent is an instance of that child.
+    if completeDisjointOWLClasses.size == 1 then
+      createOWLEquivalentClassesAxiom(owlClass, completeDisjointOWLClasses.head, errorMessages)
+    else
+      createOWLDisjointUnionAxiom(owlClass, completeDisjointOWLClasses, errorMessages)
 
 
   private def createCompleteOverlappingChildren(owlClass: OWLClass, generalizationSet: UMLGeneralizationSet,
-                                                errorMessages: mutable.Buffer[String]) =
+                                                errorMessages: mutable.Buffer[String]): Unit =
     logger.trace(s"createCompleteOverlappingChildren: owlClass=$owlClass, generalizationSet=$generalizationSet, " +
       s"errorMessages=$errorMessages ${Code.source}")
     val completeOverlappingClassesAsIRIs = mutable.Set[IRI]()
@@ -325,14 +330,28 @@ class UML2OWLWriter(ontologyIRI: String,
 
   private def createOWLEquivalentToUnionAxiom(owlClass: OWLClass, completeOverlappingOWLClasses: mutable.Set[OWLClass],
                                           errorMessages: mutable.Buffer[String]): Unit =
-    if completeOverlappingOWLClasses.size < 2 then
-      logger.warn(s"createOWLEquivalentToUnionAxiom: completeOverlappingOWLClasses.size=${completeOverlappingOWLClasses.size} < 2")
+    // A union needs two classes. With one child the parent is equivalent to that child, which is
+    // what a union of one class would say.
+    if completeOverlappingOWLClasses.size == 1 then
+      createOWLEquivalentClassesAxiom(owlClass, completeOverlappingOWLClasses.head, errorMessages)
+    else if completeOverlappingOWLClasses.isEmpty then
+      logger.warn(s"createOWLEquivalentToUnionAxiom: no children for ${owlClass.getIRI}")
     else
       val equivalentToUnionAxiom = dataFactory.getOWLEquivalentClassesAxiom(owlClass,
         dataFactory.getOWLObjectUnionOf(completeOverlappingOWLClasses.asJava))
       if manager.addAxiom(ontology, equivalentToUnionAxiom) == UNSUCCESSFULLY then
         errorMessages += s"Could not add overlappingUnion axiom for ${owlClass.getIRI}" +
           s" equivalent to union of ${completeOverlappingOWLClasses.map(_.getIRI).mkString(", ")}"
+
+  /**
+   * A complete generalization set with one child: every instance of the parent is an instance of
+   * the child, and the child is a subclass of the parent already, so the two are equivalent.
+   * Decision 12 of `docs/specs/shacl-shapes.md`.
+   */
+  private def createOWLEquivalentClassesAxiom(owlClass: OWLClass, onlyChild: OWLClass,
+                                              errorMessages: mutable.Buffer[String]): Unit =
+    if manager.addAxiom(ontology, dataFactory.getOWLEquivalentClassesAxiom(owlClass, onlyChild)) == UNSUCCESSFULLY then
+      errorMessages += s"Could not add equivalentClasses axiom for ${owlClass.getIRI} and ${onlyChild.getIRI}"
 
   private def createOWLDisjointUnionAxiom(owlClass: OWLClass, completeDisjointOWLClasses: mutable.Set[OWLClass],
                                        errorMessages: mutable.Buffer[String]): OWLDisjointUnionAxiom =

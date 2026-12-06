@@ -47,6 +47,11 @@ enum DiagnosticCode:
   case ClassifierKindConflict
   /** An enumeration was given no values. */
   case EnumerationWithoutValues
+  /**
+   * A generalization set that is complete has one child, so every instance of the parent is taken
+   * to be an instance of that child.
+   */
+  case CompleteGeneralizationSetWithOneChild
   /** Two values of one enumeration would be given the same IRI; the second was dropped. */
   case EnumerationValueIRIConflict
   /** An association has no name, no role name and no supporting attribute, so nothing was written for it. */

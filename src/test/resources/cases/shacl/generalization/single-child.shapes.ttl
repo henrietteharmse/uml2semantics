@@ -1,5 +1,6 @@
-# Rule 31: a generalization set with fewer than two children writes nothing, whatever its
-# constraints are. Here they are complete and disjoint, which with two children gives sh:xone.
+# Rule 31: a complete generalization set with one child asks every instance of the parent to be
+# an instance of that child. Here the set is complete and disjoint, which with two children gives
+# sh:xone. With one child "disjoint" says nothing.
 
 @prefix ex:       <http://example.com/ns#> .
 @prefix ex-shape: <http://example.com/ns/shapes#> .
@@ -13,7 +14,8 @@
 
 ex-shape:PersonShape a sh:NodeShape ;
   sh:targetClass ex:Person , ex:Employee ;
-  rdfs:label "Person" .
+  rdfs:label "Person" ;
+  sh:class ex:Employee .
 
 ex-shape:EmployeeShape a sh:NodeShape ;
   sh:targetClass ex:Employee ;

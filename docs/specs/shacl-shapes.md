@@ -14,9 +14,11 @@ with the ontology, which is why `sh:class` is written as it is (decision 8). Dec
 attribute without a type is left out of both files, was decided and implemented on the same day.
 Decision 10, that the shapes graph has a namespace and an IRI of its own, given with `-s` or made
 from the ontology prefix, was decided and implemented on the same day. So was decision 11, that a
-name given with `-o` that ends in an extension is reported. The point under
-[Still open](#still-open) is unanswered. This document specifies what a second writer produces
-from the same model as the ontology: a [SHACL](https://www.w3.org/TR/shacl/) shapes graph.
+name given with `-o` that ends in an extension is reported, and decision 12, that a complete
+generalization set with one child makes every instance of the parent an instance of that child,
+in both files. Nothing is [still open](#still-open). This document specifies what a second
+writer produces from the same model as the ontology: a [SHACL](https://www.w3.org/TR/shacl/)
+shapes graph.
 
 The ontology says what the classes of a diagram *mean*. The shapes graph says what data about
 them must *look like*, so that a data graph can be checked against the diagram: every attribute
@@ -304,9 +306,19 @@ other than the default, and all of SHACL-SPARQL.
     A shape with two values for `sh:class` asks for an instance of both, so its negation says
     that no node is both.
 30. **Incomplete and overlapping** writes nothing.
-31. **A generalization set with fewer than two children** writes nothing. The ontology writes
-    nothing either, except for a complete and disjoint set, where it writes a disjoint union of
-    the one child. See [Still open](#still-open).
+31. **A generalization set with one child.** Whether the set is disjoint says nothing when there
+    is one child. Whether it is complete does: an instance of the parent is an instance of that
+    child.
+
+    | Set with one child | Shape of the parent | Ontology |
+    |--------------------|---------------------|----------|
+    | Complete, disjoint or overlapping | `sh:class Child` | `EquivalentClasses(Parent, Child)` |
+    | Incomplete, disjoint or overlapping | Nothing | Nothing beyond the subclass axiom |
+
+    `sh:class` stands directly on the node shape of the parent. It is what `sh:xone` and `sh:or`
+    say over one member, without the list. A complete set with one child is reported as
+    `CompleteGeneralizationSetWithOneChild`, because it makes the parent and the child the same
+    class, and the tool cannot tell a set that is meant from one that is still being drafted.
 
 ### Default disjointness
 
@@ -480,11 +492,13 @@ order.
 
 ## Diagnostics
 
-The writer returns its diagnostics as the OWL writer does. The three codes are new.
+The writer returns its diagnostics as the OWL writer does. The four codes are new.
 `GlobalDisjointnessRelaxed` is not a diagnostic of either writer. The classifiers default
 disjointness covers are worked out once, for both files, and the translation reports what was
 left out (rule 32). `OutputNameHasExtension` is not a diagnostic of either writer either. It is
 about the command line, and the translation reports it once, whichever files are written.
+`CompleteGeneralizationSetWithOneChild` is reported by the translation as well, once for both
+files, because both translate the set.
 
 | Situation | Severity | Code |
 |-----------|----------|------|
@@ -492,6 +506,7 @@ about the command line, and the translation reports it once, whichever files are
 | The shapes of two or more classifiers would have the same IRI (rule 8) | Error, once for the IRI | `ShapeIRIConflict` |
 | The shapes file could not be written | Error | `ShapesGraphSaveFailed` |
 | The name given with `-o` ends in `.owl`, `.rdf` or `.ttl` | Warning | `OutputNameHasExtension` |
+| A complete generalization set has one child (rule 31) | Warning, once for the set | `CompleteGeneralizationSetWithOneChild` |
 
 A shapes file that could not be written does not stop the ontology from being written, and the
 other way round.
@@ -556,6 +571,10 @@ Rules with no example in the specification get cases of their own:
 - **The four generalization set combinations** (rules 27 to 30). The examples of §4.6.3 and
   §4.6.4 choose between properties, not between classes. These cases read XMI, because TSV cannot
   state the constraints.
+- **A generalization set with one child** (rule 31): complete and disjoint, complete and
+  overlapping, and incomplete. Each has a data graph with an instance of the parent that is not
+  an instance of the child. The group `xmi/generalization` has the same three diagrams with the
+  ontology each gives, and checks that the warning is given once when both files are written.
 - **Default disjointness** (rule 32): each row of the table of switches under
   [Command line](#command-line), checking both files, so that each switch is seen to leave the
   other file alone. `GlobalDisjointnessRelaxed` with `-g shacl`, with and without
@@ -743,12 +762,30 @@ that date. The others have not.
 
     The warning does not depend on `-g`. It names the files that were written, so with `-g owl`
     only the ontology file. Implemented on the same day.
+12. **A complete generalization set with one child makes the parent the child.** Decided on
+    2026-12-06. The two files disagreed. The shapes graph wrote nothing for a set with fewer
+    than two children. The ontology wrote a disjoint union of the one child for a complete and
+    disjoint set, which OWL 2 does not allow, since a disjoint union needs two classes, and
+    which a reasoner that accepts it reads as the parent being equivalent to the child. For a
+    complete and overlapping set it wrote nothing.
+
+    Now "complete" is honoured whatever the number of children, and only "disjoint" needs two.
+    Exactly one of one child and at least one of one child both mean that child, so rules 27 and
+    28 give `sh:class Child`, and the ontology declares the two classes equivalent, which is
+    valid OWL 2. Under decision 8 a triple store that has the ontology infers the child for
+    every instance of the parent, and such data conforms.
+
+    Writing nothing in both files was the other choice. It would have dropped what the diagram
+    says, which is right only if a complete set with one child is always a draft. The tool does
+    not second-guess a complete set with two children either.
+
+    The warning was not part of what was asked. It is given because the statement is a strong
+    one to make without a word, as for an enumeration without values. The price is a warning on
+    every run for a model that means it.
+
+    Implemented on the same day, in both writers. The cases are in the groups
+    `shacl/generalization` and `xmi/generalization`.
 
 ## Still open
 
-1. **What a complete and disjoint generalization set with one child should say.** The two files
-   disagree on it. Rule 31 writes nothing. The ontology writes a disjoint union of the one child,
-   which makes the parent equivalent to the child, and which OWL 2 does not allow: a disjoint
-   union needs two classes. Either the ontology should write nothing as well, or both files
-   should say that every instance of the parent is an instance of the child. For a complete and
-   overlapping set with one child both files write nothing already.
+Nothing. Every point that was listed here was decided: see decisions 8 to 12.
