@@ -1,0 +1,22 @@
+# Rule 8. The class named Person and the class given by the curie foaf:Person only would both have
+# the shape ex-shape:PersonShape, so neither gets a shape. Company is not affected.
+
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix foaf:     <http://xmlns.com/foaf/0.1/> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
+
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:CompanyShape a sh:NodeShape ;
+  sh:targetClass ex:Company ;
+  rdfs:label "Company" .
+
+# Rule 32: default disjointness covers the two classes although they have no shape of their own.
+[] a sh:NodeShape ;
+  sh:targetClass ex:Company , ex:Person , foaf:Person ;
+  sh:xone ( [ sh:class ex:Company ] [ sh:class ex:Person ] [ sh:class foaf:Person ] ) .

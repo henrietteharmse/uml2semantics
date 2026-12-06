@@ -187,8 +187,8 @@ ObjectProperty: paymentSchedule
   only by a curie the label is the curie text, so that text appears in the IRI.
 - **Value names that are not safe in an IRI.** A character of a value name is kept in the IRI when
   it is a letter or a digit, in any script, or one of `-`, `.`, `_` and `~`. Every other character
-  becomes `_`, so the value `Hp 0` of `Signal` gets `Signal#Hp_0`. The label is the name as given.
-  Two values of one enumeration may not end up with the same IRI, as `Hp 0` and `Hp_0` would; the
+  becomes `_`, so the value `Level 0` of `Setting` gets `Setting#Level_0`. The label is the name as given.
+  Two values of one enumeration may not end up with the same IRI, as `Level 0` and `Level_0` would; the
   row read second is rejected. These are rules 16 to 20 of
   [`xmi-enumerations.md`](xmi-enumerations.md), where the reason for them is given.
 - **Attribute typed by an enumeration.** An object property ranging over the enumeration's class,
@@ -198,8 +198,8 @@ ObjectProperty: paymentSchedule
 - **Enumeration with one value.** The one-of is written; the different-individuals axiom is not,
   since it needs at least two.
 - **Global disjointness.** Enumeration classes join the global disjointness axiom with the root
-  classes, under the same `--no-global-disjointness` switch. Two enumerations given the same curie
-  for a value share that individual, and declaring them disjoint would make the ontology
+  classes, under the same `--no-owl-global-disjointness` switch. Two enumerations given the same
+  curie for a value share that individual, and declaring them disjoint would make the ontology
   inconsistent. Both are left out of the axiom, reported as `GlobalDisjointnessRelaxed`.
 - **Leaving the values out.** With `--no-enumeration-values` every enumeration is translated as an
   enumeration without values is: a class and nothing more. An attribute typed by it still ranges

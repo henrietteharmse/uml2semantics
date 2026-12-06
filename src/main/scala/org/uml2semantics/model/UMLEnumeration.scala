@@ -188,7 +188,7 @@ case class UMLEnumeration(identity: UMLEnumerationIdentity,
 
   /**
    * Refuses a value about to join this enumeration when another of its values already has the IRI
-   * the newcomer would get, as `Hp 0` and `Hp_0` do once the space has become an underscore. Two
+   * the newcomer would get, as `Level 0` and `Level_0` do once the space has become an underscore. Two
    * values sharing an IRI would be one individual with two labels. A newcomer that is a value
    * already here, arriving again to be enriched, is judged as the value it will become.
    */
@@ -223,7 +223,7 @@ object UMLEnumeration:
   /**
    * A value name as it goes into an IRI. Letters and digits of any script are kept, and so are the
    * hyphen, the full stop, the underscore and the tilde. Every other character becomes an
-   * underscore, one for one, so `Sh 2/Sh 0` is `Sh_2_Sh_0`.
+   * underscore, one for one, so `Mode 2/Mode 0` is `Mode_2_Mode_0`.
    */
   private def safeInIRI(valueName: String): String =
     valueName.codePoints().toArray.map(codePoint =>

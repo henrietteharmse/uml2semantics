@@ -24,8 +24,8 @@ abstract class Uml2SemanticsSuite extends FunSuite:
   protected val ontologyPrefixIRI = "https://uml2semantics.com/test/ontology/"
   protected val ontologyPrefix = s"t:$ontologyPrefixIRI"
 
-  private val casesRoot = new File("src/test/resources/cases")
-  private val outputRoot = new File("test-output/cases")
+  protected val casesRoot = new File("src/test/resources/cases")
+  protected val outputRoot = new File("test-output/cases")
 
   override def beforeEach(context: BeforeEach): Unit =
     ClassIdentityCache.clear()
@@ -35,54 +35,56 @@ abstract class Uml2SemanticsSuite extends FunSuite:
     EnumerationCache.clear()
     PrefixNamespace.clear()
 
+  /** The file of a case with the given ending: `<case>.ofn` for `ofn`. */
+  protected def caseFile(caseName: String, ending: String): File =
+    val casePath = new File(casesRoot, caseName)
+    new File(casePath.getParentFile, s"${casePath.getName}.$ending")
+
+  /**
+   * The input of a case, as command line arguments. Whichever of `<case>.classes.tsv`,
+   * `<case>.attributes.tsv`, `<case>.enumerations.tsv`, `<case>.enumeration-values.tsv` and
+   * `<case>.xml`, an XMI file, exist are passed. A case with both an XMI file and TSV files
+   * combines the two sources.
+   */
+  protected def inputArgumentsOf(caseName: String): Seq[String] =
+    val inputFiles = Seq("-c" -> "classes.tsv", "-a" -> "attributes.tsv", "-e" -> "enumerations.tsv",
+      "-n" -> "enumeration-values.tsv", "-m" -> "xml").map((flag, ending) => flag -> caseFile(caseName, ending))
+    val existingFiles = inputFiles.filter((_, file) => file.exists())
+    assert(existingFiles.nonEmpty, s"Case '$caseName' has no input file; expected at least one of " +
+      inputFiles.map((_, file) => file.getPath).mkString(", "))
+    existingFiles.flatMap((flag, file) => Seq(flag, file.getPath))
+
   /**
    * Runs one case and asserts its ontology matches its golden.
    *
-   * `caseName` is a path under `src/test/resources/cases`, e.g. `tsv/multiplicity/exact-one`.
-   * Whichever of `<case>.classes.tsv`, `<case>.attributes.tsv`, `<case>.enumerations.tsv`,
-   * `<case>.enumeration-values.tsv` and `<case>.xml`, an XMI file, exist are passed as input; the
-   * golden is `<case>.ofn`. A case with both an XMI file and TSV files combines the two sources.
-   * The translation goes through argument parsing, so cases exercise the CLI surface rather than
-   * assuming it.
+   * `caseName` is a path under `src/test/resources/cases`, e.g. `tsv/multiplicity/exact-one`. Its
+   * input is what `inputArgumentsOf` finds, and the golden is `<case>.ofn`. The translation goes
+   * through argument parsing, so cases exercise the CLI surface rather than assuming it.
    *
    * Returns the result so a case can go on to assert the diagnostics it expects.
    */
   protected def runCase(caseName: String,
                         extraArguments: Seq[String] = Seq.empty,
                         prefix: String = ontologyPrefix): TranslationResult =
-    val casePath = new File(casesRoot, caseName)
-    val caseDirectory = casePath.getParentFile
-    val filePrefix = casePath.getName
-
-    val classesTsv = new File(caseDirectory, s"$filePrefix.classes.tsv")
-    val attributesTsv = new File(caseDirectory, s"$filePrefix.attributes.tsv")
-    val enumerationsTsv = new File(caseDirectory, s"$filePrefix.enumerations.tsv")
-    val enumerationValuesTsv = new File(caseDirectory, s"$filePrefix.enumeration-values.tsv")
-    val xmi = new File(caseDirectory, s"$filePrefix.xml")
-    val golden = new File(caseDirectory, s"$filePrefix.ofn")
-
-    val inputFiles = Seq("-c" -> classesTsv, "-a" -> attributesTsv,
-      "-e" -> enumerationsTsv, "-n" -> enumerationValuesTsv, "-m" -> xmi).filter((_, file) => file.exists())
-
-    assert(inputFiles.nonEmpty, s"Case '$caseName' has no input file; expected at least one of " +
-      s"$classesTsv, $attributesTsv, $enumerationsTsv, $enumerationValuesTsv or $xmi")
+    val inputArguments = inputArgumentsOf(caseName)
+    val golden = caseFile(caseName, "ofn")
     assert(golden.exists(), s"Case '$caseName' has no golden; expected $golden")
 
-    val outputFile = new File(outputRoot, s"$caseName.rdf")
-    outputFile.getParentFile.mkdirs()
+    // -o takes a name, and the tool adds the extension of each file it writes.
+    val output = new File(outputRoot, caseName)
+    output.getParentFile.mkdirs()
 
     val arguments =
-      Seq("-i", ontologyIRI, "-p", prefix, "-o", outputFile.getPath) ++
-        inputFiles.flatMap((flag, file) => Seq(flag, file.getPath)) ++
-        extraArguments
+      Seq("-i", ontologyIRI, "-p", prefix, "-o", output.getPath) ++ inputArguments ++ extraArguments
 
     val result = translateFromArguments(arguments).getOrElse(
       fail(s"Case '$caseName': arguments could not be parsed: ${arguments.mkString(" ")}"))
 
-    assert(result.owlOntologyFile.isDefined, s"Case '$caseName' wrote no ontology: ${result.errors.mkString("\n")}")
+    val ontologyFile = result.owlOntologyFile.getOrElse(
+      fail(s"Case '$caseName' wrote no ontology: ${result.errors.mkString("\n")}"))
 
     OntologyAssertions.assertOntologiesEqual(
-      OntologyAssertions.loadOntology(outputFile),
+      OntologyAssertions.loadOntology(ontologyFile),
       OntologyAssertions.loadOntology(golden))
 
     result

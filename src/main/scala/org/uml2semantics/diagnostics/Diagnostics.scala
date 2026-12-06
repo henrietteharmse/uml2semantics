@@ -38,25 +38,42 @@ enum DiagnosticCode:
   /** A multiplicity of the form [*, n] — an unbounded minimum is meaningless. */
   case UnboundedMinMultiplicity
   /**
-   * Classifiers were dropped from the global disjointness axiom because declaring them disjoint
-   * would contradict the model: ancestors of a multiply-inherited class, or enumerations that
-   * share a value.
+   * Classifiers were left out of the default disjointness assumption, in the ontology and in the
+   * shapes graph, because declaring them disjoint would contradict the model: ancestors of a
+   * multiply-inherited class, or enumerations that share a value.
    */
   case GlobalDisjointnessRelaxed
   /** A name or curie was used for both a class and an enumeration; the second use was dropped. */
   case ClassifierKindConflict
   /** An enumeration was given no values. */
   case EnumerationWithoutValues
+  /**
+   * A generalization set that is complete has one child, so every instance of the parent is taken
+   * to be an instance of that child.
+   */
+  case CompleteGeneralizationSetWithOneChild
   /** Two values of one enumeration would be given the same IRI; the second was dropped. */
   case EnumerationValueIRIConflict
   /** An association has no name, no role name and no supporting attribute, so nothing was written for it. */
   case UnnamedAssociation
   /** No input file was supplied at all. */
   case NoInputSupplied
+  /**
+   * The name given with `-o` ends in a file extension. The extensions of the files are added to
+   * the name, so the files that were written have it twice, or have it in the middle of their name.
+   */
+  case OutputNameHasExtension
   /** An axiom could not be added to the ontology. */
   case AxiomAdditionFailed
   /** The ontology could not be written to its output file. */
   case OntologySaveFailed
+  /**
+   * The shape of a class or an enumeration would have the IRI of a class or an enumeration, or the
+   * IRI of the shape of another one, so it was not written.
+   */
+  case ShapeIRIConflict
+  /** The SHACL shapes graph could not be written to its output file. */
+  case ShapesGraphSaveFailed
   /** A row failed for a reason with no more specific code. */
   case RowRejected
 

@@ -1,0 +1,20 @@
+# Rules 22 and 4. The shape of an enumeration given by a curie is named as the shape of a class
+# is: under the shapes prefix, by the label of the enumeration, which is the name. It targets the
+# IRI the curie expands to.
+
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix vocab:    <http://example.org/vocab#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
+
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:ColorShape a sh:NodeShape ;
+  sh:targetClass vocab:Colour ;
+  rdfs:label "Color" ;
+  rdfs:comment "The colour of a pony." ;
+  sh:in ( vocab:Pink vocab:Purple ) .

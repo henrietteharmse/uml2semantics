@@ -1,0 +1,21 @@
+# Rule 31: an incomplete generalization set with one child writes nothing. Here the set is
+# incomplete and disjoint, which with two children gives sh:not for the pair. One child has no
+# pair.
+
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
+
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:PersonShape a sh:NodeShape ;
+  sh:targetClass ex:Person , ex:Employee ;
+  rdfs:label "Person" .
+
+ex-shape:EmployeeShape a sh:NodeShape ;
+  sh:targetClass ex:Employee ;
+  rdfs:label "Employee" .

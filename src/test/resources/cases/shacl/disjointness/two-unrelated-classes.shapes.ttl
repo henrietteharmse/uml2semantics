@@ -1,0 +1,24 @@
+# Rule 32: the default disjointness assumption is one shape without an IRI. It targets the
+# classes without parents and asks a focus node to be an instance of exactly one of them.
+
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
+
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:PersonShape a sh:NodeShape ;
+  sh:targetClass ex:Person ;
+  rdfs:label "Person" .
+
+ex-shape:AddressShape a sh:NodeShape ;
+  sh:targetClass ex:Address ;
+  rdfs:label "Address" .
+
+[] a sh:NodeShape ;
+  sh:targetClass ex:Address , ex:Person ;
+  sh:xone ( [ sh:class ex:Address ] [ sh:class ex:Person ] ) .

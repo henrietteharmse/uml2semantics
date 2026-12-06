@@ -1,0 +1,35 @@
+# Rule 26: a class with several parents is a target of the shape of each of its ancestors.
+# Person and Worker share the descendant Employee, so default disjointness leaves both out, and
+# nothing is written for rule 32.
+
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
+
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:PersonShape a sh:NodeShape ;
+  sh:targetClass ex:Person , ex:Employee ;
+  rdfs:label "Person" ;
+  sh:property [ sh:path ex:name ;
+                sh:name "name" ;
+                sh:datatype xsd:string ;
+                sh:minCount 1 ;
+                sh:maxCount 1 ] .
+
+ex-shape:WorkerShape a sh:NodeShape ;
+  sh:targetClass ex:Worker , ex:Employee ;
+  rdfs:label "Worker" ;
+  sh:property [ sh:path ex:trade ;
+                sh:name "trade" ;
+                sh:datatype xsd:string ;
+                sh:minCount 1 ;
+                sh:maxCount 1 ] .
+
+ex-shape:EmployeeShape a sh:NodeShape ;
+  sh:targetClass ex:Employee ;
+  rdfs:label "Employee" .

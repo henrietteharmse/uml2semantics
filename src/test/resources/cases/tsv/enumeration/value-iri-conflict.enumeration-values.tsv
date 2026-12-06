@@ -1,4 +1,4 @@
 Enumeration	Name	Curie	Definition
-Signal	Hp 0		
-Signal	Hp_0		
-Signal	Hp 1		
+Setting	Level 0		
+Setting	Level_0		
+Setting	Level 1		

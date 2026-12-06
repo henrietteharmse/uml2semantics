@@ -1,0 +1,37 @@
+# Rule 11. Two classes each have an attribute with the curie ex:title. Each gets a property
+# shape of its own, with its own definition, type and multiplicity.
+
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf:      <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
+
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:BookShape a sh:NodeShape ;
+  sh:targetClass ex:Book ;
+  rdfs:label "Book" ;
+  sh:property [ sh:path ex:title ;
+                sh:name "title" ;
+                sh:description "The title of a book." ;
+                sh:datatype xsd:string ;
+                sh:minCount 1 ;
+                sh:maxCount 1 ] .
+
+ex-shape:FilmShape a sh:NodeShape ;
+  sh:targetClass ex:Film ;
+  rdfs:label "Film" ;
+  sh:property [ sh:path ex:title ;
+                sh:name "title" ;
+                sh:description "A title of a film, in some language." ;
+                sh:datatype rdf:langString ;
+                sh:minCount 1 ] .
+
+# Rule 32: Book and Film have no parents. No node is an instance of both.
+[] a sh:NodeShape ;
+  sh:targetClass ex:Book , ex:Film ;
+  sh:xone ( [ sh:class ex:Book ] [ sh:class ex:Film ] ) .

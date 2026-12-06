@@ -1,0 +1,14 @@
+Prefix(:=<https://uml2semantics.com/test/ontology/>)
+Prefix(rdfs:=<http://www.w3.org/2000/01/rdf-schema#>)
+
+Ontology(<https://uml2semantics.com/test/ontology>
+
+  # A complete and overlapping generalization set with one child: every Person is an Employee. A
+  # union needs two classes, so the parent is declared equivalent to the child itself.
+  Declaration(Class(:Person))
+  AnnotationAssertion(rdfs:label :Person "Person")
+  Declaration(Class(:Employee))
+  AnnotationAssertion(rdfs:label :Employee "Employee")
+  SubClassOf(:Employee :Person)
+  EquivalentClasses(:Person :Employee)
+)

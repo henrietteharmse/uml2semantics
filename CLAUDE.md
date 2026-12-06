@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-uml2semantics translates UML class diagrams into OWL 2 ontologies. It accepts input as TSV files (for classes, attributes, enumerations) or XMI files (from tools like Enterprise Architect), and outputs OWL ontologies in RDF/XML format. The project assumes conceptual UML models (no interfaces, access modifiers, or operations).
+uml2semantics translates UML class diagrams into OWL 2 ontologies and SHACL shapes graphs. It accepts input as TSV files (for classes, attributes, enumerations) or XMI files (from tools like Enterprise Architect), and outputs an OWL ontology in RDF/XML format and a SHACL shapes graph in Turtle. The project assumes conceptual UML models (no interfaces, access modifiers, or operations).
 
 ## Build & Run Commands
 
 - **Compile**: `sbt clean compile`
-- **Test**: `sbt test` (munit). Two kinds of test, both driving the real CLI entry point: *cases* in `src/test/resources/cases/<format>/<group>/` isolate one behaviour each against a hand-authored golden in OWL Functional Syntax, and *scenarios* in `src/test/resources/scenarios/` check that a realistic model composes. Suites run sequentially because the model caches are global mutable singletons — see `src/test/CONTEXT.md`.
+- **Test**: `sbt test` (munit). Two kinds of test, both driving the real CLI entry point: *cases* in `src/test/resources/cases/<format>/<group>/` isolate one behaviour each against a hand-authored golden (OWL Functional Syntax for the ontology; Turtle for the shapes graph, under `cases/shacl/`), and *scenarios* in `src/test/resources/scenarios/` check that a realistic model composes, in both files. Suites run sequentially because the model caches are global mutable singletons — see `src/test/CONTEXT.md`.
 - **Build assembly JAR**: `sbt assembly` (outputs `target/scala-3.6.3/uml2semantics.jar`)
 - **Run**: `java -jar target/scala-3.6.3/uml2semantics.jar [options]`
 - **Manual test**: `./runTest.sh` (runs a sample XMI-to-OWL translation)
@@ -21,7 +21,7 @@ Additional scenarios can also be tested manually via `runTest.sh` by comparing o
 
 - Scala 3.6.3, SBT 1.10.7
 - OWL API 5.5.1 for ontology generation
-- Apache Jena 5.3.0 for RDF support
+- Apache Jena 5.3.0 for the SHACL shapes graph; `jena-shacl` validates data against it in the tests
 - scopt for CLI argument parsing
 - scala-csv for TSV reading
 - Requires Java 17+ (Apache Jena 5 needs it)
@@ -31,7 +31,7 @@ Additional scenarios can also be tested manually via `runTest.sh` by comparing o
 The pipeline follows a **Read → Cache → Write** pattern:
 
 ### Entry Point
-`Main.scala` — parses CLI args via scopt, routes to appropriate reader(s), then invokes the OWL writer. Entry point is `@main def uml2owl`.
+`Main.scala` — parses CLI args via scopt and logs the diagnostics. Entry point is `@main def uml2owl`. `Translation.scala` — `translate` routes to the reader(s), then invokes the writer of each file `-g` selects, and returns what was written with the diagnostics. The tests call it through `translateFromArguments`.
 
 ### Readers (`reader/`)
 - **TSVReader** — reads tab-separated files for classes, attributes, enumerations
@@ -49,11 +49,12 @@ Readers populate global mutable caches rather than returning data:
 
 ### Writer (`writer/`)
 - **UML2OWLWriter** — reads from caches, generates OWL 2 ontology using OWL API. Handles all four generalization set constraint combinations (complete/incomplete × disjoint/overlapping), and translates an enumeration to a class equivalent to the one-of of its values.
-- **UML2SHACLWriter** — SHACL output (in development)
+- **UML2SHACLWriter** — reads from the same caches, generates a SHACL shapes graph in Turtle using Jena: a node shape per class and enumeration, a property shape per attribute, the hierarchy as targets, and generalization sets as `sh:xone`/`sh:or`/`sh:not`. Specified rule by rule in `docs/specs/shacl-shapes.md`.
+- **DefaultDisjointness** — works out once per run which classifiers the default disjointness assumption covers, so both writers state it about the same ones.
 
 ### Utilities
 - `inline/Code.scala` — debug/error logging with source location info via `sourcecode` library
-- `Input.scala` — `InputParameters` case class and `Overrides` enum
+- `Input.scala` — `InputParameters` case class, and the `Overrides` and `Output` enums
 
 ## Key CLI Parameters
 
@@ -64,12 +65,15 @@ Readers populate global mutable caches rather than returning data:
 | `-e` | TSV enumerations file |
 | `-n` | TSV enumeration values file |
 | `-m` | XMI input file |
-| `-o` | Output OWL file (required) |
+| `-o` | Name of the files to write, without an extension (required): `<name>.owl` and `<name>-shape.ttl` |
+| `-g` | What to write: `owl`, `shacl` or both (the default) |
 | `-i` | Ontology IRI (required) |
 | `-p` | Ontology prefix as `name:iri` |
+| `-s` | Shapes prefix as `name:iri`, which the shapes and the shapes graph are named under; made from the ontology prefix by default |
 | `-x` | Additional prefixes (comma-separated CURIEs) |
 | `--overrides` | `XMI` or `TSV` — which source overrides when both provided |
-| `--no-global-disjointness` | Disables pairwise disjointness of classes outside generalization sets |
+| `--no-owl-global-disjointness` | Disables, in the ontology, pairwise disjointness of classes outside generalization sets |
+| `--no-shacl-global-disjointness` | Leaves the same assumption out of the SHACL shapes graph |
 | `--no-enumeration-values` | Writes an enumeration as a class without its values; the values are still read into the model |
 
 ## Agent skills

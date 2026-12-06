@@ -1,0 +1,7 @@
+# A literal of any datatype conforms. A value that is not a literal does not.
+
+@prefix ex:  <http://example.com/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:Alice a ex:Person ; ex:note "a note" , 42 , "eine Notiz"@de , "2026-01-01"^^xsd:date .
+ex:Bob   a ex:Person ; ex:note ex:NotALiteral .

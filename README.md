@@ -4,10 +4,14 @@ inconsistencies or unintended consequences. The UML to OWL translation we use is
 [UML to OWL](https://henrietteharmse.com/uml-vs-owl/uml-class-diagram-to-owl-and-sroiq-reference/), which
 provides the related Manchester syntax and SROIQ semantics.
 
+From the same diagram `uml2semantics` also writes a [SHACL](https://www.w3.org/TR/shacl/) shapes graph, which data
+about the classes of the diagram can be validated against. See [SHACL shapes graph](#shacl-shapes-graph).
+
 
 # Project status
 `uml2semantics` is in the very early stages of development and thus is missing many features. Currently it has support 
-for specifying classes, attributes/associations and enumerations using TSV files.
+for specifying classes, attributes/associations and enumerations using TSV files or an XMI file, and for writing an
+OWL 2 ontology and a SHACL shapes graph from them.
 
 
 # Assumption
@@ -38,15 +42,22 @@ Release metadata for citation lives in [CITATION.cff](CITATION.cff). Releases ar
 | `-e` | `--enumerations` | No | TSV file containing UML enumerations |
 | `-n` | `--enumeration-values` | No | TSV file containing the values of UML enumerations |
 | `-m` | `--xmi` | No | An XMI file exported from a UML tool |
-| `-o` | `--ontology` | **Yes** | Output OWL ontology file |
+| `-o` | `--output` | **Yes** | Name of the files to write, without an extension. The OWL ontology is written to `<name>.owl` and the SHACL shapes graph to `<name>-shape.ttl`. |
+| `-g` | `--generate` | No | What to write: `owl`, `shacl`, or both separated by a comma. Both by default. |
 | `-i` | `--ontologyIRI` | **Yes** | IRI of the ontology (e.g., `https://example.com/ontology`) |
 | `-p` | `--ontologyPrefix` | **Yes** | Prefix for the ontology (e.g., `ex:https://example.com/ontology/`) |
+| `-s` | `--shapesPrefix` | No | Prefix the shapes of the SHACL shapes graph are named under (e.g., `ex-shape:https://example.com/ontology/shapes/`). By default it is made from the ontology prefix: `-shape` is added to its name and `shapes` to its IRI. |
 | `-x` | `--prefixes` | No | Comma-separated list of additional prefixes (`name:uri,...`) |
 |  | `--overrides` | No | When both XMI and TSV are provided: `TSV` (default) or `XMI`. Indicates which source takes precedence. |
-|  | `--no-global-disjointness` | No | Disables making all classes that are not part of a generalization set mutually disjoint. Needed when a class has more than one parent. |
+|  | `--no-owl-global-disjointness` | No | Disables, in the ontology, making all classes that are not part of a generalization set mutually disjoint. Needed when a class has more than one parent. |
+|  | `--no-shacl-global-disjointness` | No | Leaves the same assumption out of the SHACL shapes graph, where it is one shape that asks a node to be an instance of exactly one of those classes. |
 |  | `--no-enumeration-values` | No | Leaves the values of enumerations out of the ontology. An enumeration is still translated to a class, but without its individuals and without being made equivalent to the one-of of them. The values are still read. Use it when a reasoner is too slow on a model with many enumerations. |
 
 At minimum, you must provide either TSV files (`-c`, `-a`, `-e`, `-n`) or an XMI file (`-m`) as input, along with the three required options (`-o`, `-i`, `-p`).
+
+`-o` takes a name and not a file: the tool adds `.owl` and `-shape.ttl` to it. Up to version 0.1.2 `-o` named the
+ontology file, so `-o employer.owl` now writes `employer.owl.owl`. A name that ends in `.owl`, `.rdf` or `.ttl` is
+reported with a warning that says which files were written.
 
 # Quick Start
 ## Employer and Employee example 
@@ -124,7 +135,8 @@ Save the Classes, Attributes, Enumerations and EnumerationNamedValues tabs as TS
 ### Run uml2semantics using TSV files
 Assuming you have downloaded uml2semantics to a `$uml2semantics` directory (you need to replace `$uml2semantics` with your 
 directory name), the following will generate the employer ontology from the TSV files of the `employer-generalization`
-scenario as `employer.rdf` in the current directory:
+scenario as `employer.owl` in the current directory, with the SHACL shapes graph beside it as
+`employer-shape.ttl`:
 
 ```
 java -jar uml2semantics.jar \
@@ -132,7 +144,7 @@ java -jar uml2semantics.jar \
 -a "$uml2semantics/src/test/resources/scenarios/employer-generalization/input/tsv/Attributes.tsv" \
 -e "$uml2semantics/src/test/resources/scenarios/employer-generalization/input/tsv/Enumerations.tsv" \
 -n "$uml2semantics/src/test/resources/scenarios/employer-generalization/input/tsv/EnumerationNamedValues.tsv" \
--o "employer.rdf" \
+-o "employer" \
 -p "emp:http://uml2semantics.org/examples/employer#" \
 -i "http://uml2semantics.org/examples/employer/v.0.1" 
 ```
@@ -146,7 +158,7 @@ The employer models used in this quick start are the scenarios the tests run, un
 | `input/tsv` | The TSV files of the model |
 | `input/xmi/sparx` | The XMI exports of the model, as generated by Enterprise Architect |
 | `source-models` | The Enterprise Architect models the exports were generated from, and a diagram of each as PNG |
-| `expected` | The ontology each input translates to, which the tests check |
+| `expected` | The ontology `<name>.owl` and the SHACL shapes graph `<name>-shape.ttl` each input translates to, which the tests check |
 
 There are two scenarios: `simple-employer` and `employer-generalization`. The latter has an export for each
 combination of generalization set constraints, and one without a generalization set.
@@ -168,13 +180,66 @@ you can read the example XMI as generated by Enterprise Architect using the foll
 ```
 java -jar uml2semantics.jar \
 -m "./src/test/resources/scenarios/employer-generalization/input/xmi/sparx/WithGeneralizationSet-CompleteOverlapping.xml" \
--o "./Employer-WithGeneralizationSet-CompleteOverlapping.owl" \
+-o "./Employer-WithGeneralizationSet-CompleteOverlapping" \
 -p "emp:http://uml2semantics.org/examples/employer#" \
 -i "http://uml2semantics.org/examples/employer/v.0.1" 
 
 ```
-This writes the ontology to `./Employer-WithGeneralizationSet-CompleteOverlapping.owl`.
+This writes the ontology to `./Employer-WithGeneralizationSet-CompleteOverlapping.owl` and the SHACL shapes graph
+to `./Employer-WithGeneralizationSet-CompleteOverlapping-shape.ttl`.
 
+
+# SHACL shapes graph
+Beside the ontology, uml2semantics writes a [SHACL](https://www.w3.org/TR/shacl/) shapes graph in Turtle, to
+`<name>-shape.ttl`. The ontology says what the classes of a diagram mean. The shapes graph says what data about them
+must look like, so that data can be checked against the diagram. Use `-g owl` or `-g shacl` to write one of the two
+files only.
+
+For the employer example above, `employer-shape.ttl` has this shape for `Employee`:
+
+```turtle
+emp-shape:EmployeeShape a sh:NodeShape ;
+  sh:targetClass emp:Employee ;
+  rdfs:label "Employee" ;
+  sh:property [
+    sh:path <http://uml2semantics.org/examples/employer#Employee/employedBy> ;
+    sh:name "employedBy" ;
+    sh:class emp:Employer ;
+    sh:minCount 1 ;
+    sh:maxCount 1
+  ] ;
+  sh:property [
+    sh:path <http://uml2semantics.org/examples/employer#Employee/renumeration> ;
+    sh:name "renumeration" ;
+    sh:class emp:Renumeration ;
+    sh:minCount 1 ;
+    sh:maxCount 1
+  ] .
+```
+
+What is written:
+
+- **A class** becomes a node shape that targets the class and every descendant of it. An employee is therefore
+  validated against the shape of `Employee` and the shape of `Person`.
+- **An attribute** becomes a property shape of the shape of its class. Its type becomes `sh:datatype` or `sh:class`,
+  and its multiplicity `sh:minCount` and `sh:maxCount`.
+- **An enumeration** becomes a node shape with `sh:in` over its values, and an attribute typed by it gets the same
+  `sh:in`.
+- **A generalization set** that is complete, disjoint or both becomes `sh:xone`, `sh:or` or `sh:not` on the shape of
+  its parent.
+- **Classes that are not part of a generalization set** are taken to be disjoint, as in the ontology. This is one
+  shape, and `--no-shacl-global-disjointness` leaves it out.
+
+Shapes are named under a prefix of their own, so that a shape never takes the IRI of a class. Without `-s` it is made
+from the ontology prefix: `emp:http://uml2semantics.org/examples/employer#` gives
+`emp-shape:http://uml2semantics.org/examples/employer/shapes#`. The shapes graph names itself with the IRI of that
+prefix, `http://uml2semantics.org/examples/employer/shapes`.
+
+The shapes graph is meant to validate data together with the ontology, ideally in a triple store that uses the
+ontology to infer what the data leaves unsaid. `sh:class` reads the class hierarchy from the graph that is validated:
+without the ontology, a value that is only said to be an `Employee` is not seen to be a `Person`.
+
+The full rules are in the [SHACL shapes specification](./docs/specs/shacl-shapes.md).
 
 # Run uml2semantics using XMI and TSV files
 You can provide both TSV and XMI input together. Use the `--overrides` option to control which source
@@ -187,7 +252,7 @@ java -jar uml2semantics.jar \
 -c "./examples/xmi/sparx/Employer - Classes.tsv" \
 -a "./examples/xmi/sparx/Employer - Attributes.tsv" \
 --overrides TSV \
--o "./Employer-WithGeneralizationSet-CompleteOverlapping-TSVOverrides.owl" \
+-o "./Employer-WithGeneralizationSet-CompleteOverlapping-TSVOverrides" \
 -p "emp:http://uml2semantics.org/examples/employer#" \
 -x "schema:http://schema.org/" \
 -i "http://uml2semantics.org/examples/employer/v.0.1" 
@@ -195,7 +260,8 @@ java -jar uml2semantics.jar \
 
 The XMI file is the export of the scenario used above. The two TSV files hold only the overrides, and are in
 `./examples/xmi/sparx`. They use the `schema` prefix in curies, which is why it is configured with `-x`.
-The resulting ontology is written to `./Employer-WithGeneralizationSet-CompleteOverlapping-TSVOverrides.owl`.
+The resulting ontology is written to `./Employer-WithGeneralizationSet-CompleteOverlapping-TSVOverrides.owl`, and the
+SHACL shapes graph to `./Employer-WithGeneralizationSet-CompleteOverlapping-TSVOverrides-shape.ttl`.
 Due to the use of the override, instead of having `http://uml2semantics.org/examples/employer#Person` as the IRI of the 
 Person class, it is now `http://schema.org/Person`. We can do something similar for the name attribute of Person, where 
 we may want to rather make use of1 Schema.org's givenName. This is of use where existing UML class diagrams need to be integrated with 

@@ -1,0 +1,36 @@
+# Rule 32: the enumerations Color and Signal were both given the value ex:Red. Declared disjoint
+# they would say that ex:Red cannot exist, so both are left out, and that is reported. The
+# enumeration Size and the class Pony are still covered.
+
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
+
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:PonyShape a sh:NodeShape ;
+  sh:targetClass ex:Pony ;
+  rdfs:label "Pony" .
+
+ex-shape:ColorShape a sh:NodeShape ;
+  sh:targetClass ex:Color ;
+  rdfs:label "Color" ;
+  sh:in ( ex:Blue ex:Red ) .
+
+ex-shape:SignalShape a sh:NodeShape ;
+  sh:targetClass ex:Signal ;
+  rdfs:label "Signal" ;
+  sh:in ( ex:Green ex:Red ) .
+
+ex-shape:SizeShape a sh:NodeShape ;
+  sh:targetClass ex:Size ;
+  rdfs:label "Size" ;
+  sh:in ( ex:Small ) .
+
+[] a sh:NodeShape ;
+  sh:targetClass ex:Pony , ex:Size ;
+  sh:xone ( [ sh:class ex:Pony ] [ sh:class ex:Size ] ) .

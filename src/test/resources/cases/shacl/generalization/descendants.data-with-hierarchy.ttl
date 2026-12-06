@@ -1,0 +1,13 @@
+# The data graph of descendants.data.ttl, with the generalizations of the diagram added. Eve and
+# Mia are now selected by more than one target of the shape of Person. Each is still validated
+# against it once, so the results are the same.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:Employee rdfs:subClassOf ex:Person .
+ex:Manager rdfs:subClassOf ex:Employee .
+
+ex:Pat a ex:Person ; ex:name "Pat" .
+ex:Eve a ex:Employee ; ex:employeeNumber "E1" .
+ex:Mia a ex:Manager .

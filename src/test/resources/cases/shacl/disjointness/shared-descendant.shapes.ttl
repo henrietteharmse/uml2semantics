@@ -1,0 +1,37 @@
+# Rule 32: Person and Worker share the descendant Employee. Declared disjoint they would leave
+# Employee without instances, so both are left out, and that is reported. Company and Address
+# are still covered.
+
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
+
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:PersonShape a sh:NodeShape ;
+  sh:targetClass ex:Person , ex:Employee ;
+  rdfs:label "Person" .
+
+ex-shape:WorkerShape a sh:NodeShape ;
+  sh:targetClass ex:Worker , ex:Employee ;
+  rdfs:label "Worker" .
+
+ex-shape:EmployeeShape a sh:NodeShape ;
+  sh:targetClass ex:Employee ;
+  rdfs:label "Employee" .
+
+ex-shape:CompanyShape a sh:NodeShape ;
+  sh:targetClass ex:Company ;
+  rdfs:label "Company" .
+
+ex-shape:AddressShape a sh:NodeShape ;
+  sh:targetClass ex:Address ;
+  rdfs:label "Address" .
+
+[] a sh:NodeShape ;
+  sh:targetClass ex:Address , ex:Company ;
+  sh:xone ( [ sh:class ex:Address ] [ sh:class ex:Company ] ) .

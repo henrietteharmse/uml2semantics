@@ -1,0 +1,13 @@
+Prefix(:=<http://example.com/ns#>)
+Prefix(rdfs:=<http://www.w3.org/2000/01/rdf-schema#>)
+
+Ontology(<https://uml2semantics.com/test/ontology>
+
+  # The ontology of two unrelated classes when it states the default disjointness assumption:
+  # without --no-owl-global-disjointness, whatever --no-shacl-global-disjointness says.
+  Declaration(Class(:Person))
+  AnnotationAssertion(rdfs:label :Person "Person")
+  Declaration(Class(:Address))
+  AnnotationAssertion(rdfs:label :Address "Address")
+  DisjointClasses(:Person :Address)
+)

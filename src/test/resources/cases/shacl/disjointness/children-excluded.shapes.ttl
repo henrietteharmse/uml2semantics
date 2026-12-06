@@ -1,0 +1,28 @@
+# Rule 32: a class with a parent is not covered. Employee is left to its generalization set,
+# and a class is never disjoint from its own parent. Person has children and is still covered.
+
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
+
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:PersonShape a sh:NodeShape ;
+  sh:targetClass ex:Person , ex:Employee ;
+  rdfs:label "Person" .
+
+ex-shape:EmployeeShape a sh:NodeShape ;
+  sh:targetClass ex:Employee ;
+  rdfs:label "Employee" .
+
+ex-shape:CompanyShape a sh:NodeShape ;
+  sh:targetClass ex:Company ;
+  rdfs:label "Company" .
+
+[] a sh:NodeShape ;
+  sh:targetClass ex:Company , ex:Person ;
+  sh:xone ( [ sh:class ex:Company ] [ sh:class ex:Person ] ) .

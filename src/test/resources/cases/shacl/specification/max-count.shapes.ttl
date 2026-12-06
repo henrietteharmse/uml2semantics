@@ -1,0 +1,21 @@
+# Rule 19 and section 4.2.2 of the SHACL specification: a max that is a number becomes
+# sh:maxCount. The property of the example has no type. An attribute without one gets no
+# property shape (rule 16), so birthDate is given the type of the value in the example, a string.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+
+# Rule 1: the shapes graph names itself. The case is translated with -s ex:http://example.com/ns#,
+# so that the shapes have the IRIs of the example, and the shapes graph is named from it.
+<http://example.com/ns> a owl:Ontology .
+
+ex:PersonShape a sh:NodeShape ;
+  sh:targetClass ex:Person ;
+  rdfs:label "Person" ;
+  sh:property [ sh:path ex:birthDate ;
+                sh:name "birthDate" ;
+                sh:datatype xsd:string ;
+                sh:maxCount 1 ] .

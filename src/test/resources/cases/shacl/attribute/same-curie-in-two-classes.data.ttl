@@ -1,0 +1,8 @@
+# The film has two titles and so has the book. Only the book is limited to one, and only the
+# book asks for plain strings, which its second title is not.
+
+@prefix ex:  <http://example.com/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:Metropolis a ex:Film ; ex:title "Metropolis"@de , "Metropolis"@en .
+ex:Solaris    a ex:Book ; ex:title "Solaris" , "Solaris"@pl .

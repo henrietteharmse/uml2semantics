@@ -19,7 +19,7 @@ Both are Enterprise Architect exports of XMI 2.1.
 
 | | Initial example | Real-world example |
 |---|---|---|
-| File | `src/test/resources/scenarios/simple-employer/input/xmi/sparx/SimpleEmployerWithEnumExample.xml` | `src/test/resources/cases/xmi/EA-export-xmi-2.1.mod.xml` |
+| File | `src/test/resources/scenarios/simple-employer/input/xmi/sparx/SimpleEmployerWithEnumExample.xml` | Not in the repository |
 | Size | 40 KB | 26 MB |
 | Classes | 4 | 2000 |
 | Enumerations | 1 (`PaymentSchedule`) | 203, spread over 23 packages |
@@ -28,16 +28,16 @@ Both are Enterprise Architect exports of XMI 2.1.
 | Values with a definition | 0 | 0 |
 | Attributes typed by an enumeration | 0 | 200, on 200 classes, over 195 enumerations |
 | Enumerations nothing refers to | 0 | 8 |
-| Enumerations without values | 0 | 1 (`Enumeration1`) |
+| Enumerations without values | 0 | 1 |
 | Classes that specialise an enumeration | 0 | 7 |
 | Associations ending at an enumeration | 1, named `paymentSchedule` | 0 |
 
 The initial example uses its enumeration through an association only: `paymentSchedule`, drawn
 from `Renumeration` to `PaymentSchedule`. `Renumeration` has no attributes.
 
-The real-world example is the PlanPro interface schema, a model built for XML Schema generation.
-That shows in its conventions: an enumeration `ENUMBandbreite` is wrapped by a class
-`TCBandbreite` whose single attribute `Wert` is typed by the enumeration.
+The real-world example is a model built for XML Schema generation.
+That shows in its conventions: an enumeration is wrapped by a class whose single attribute is
+typed by the enumeration, and the 200 such attributes all have the same name.
 
 ## What is read
 
@@ -75,11 +75,11 @@ placeholder class. Because enumerations are read before attributes (rule 9), a t
 the name of an enumeration resolves to that enumeration.
 
 The initial example has no such attribute; its enumeration is used through an association
-(rule 14). In the real-world example:
+(rule 14). In the real-world example, shown here with other names:
 
 ```xml
-<attribute xmi:idref="EAID_F7EA2AC4_…" name="Wert" scope="Private">
-  <properties type="ENUMAussenelementansteuerung_Art" …/>
+<attribute xmi:idref="EAID_…" name="value" scope="Private">
+  <properties type="Colour" …/>
   <bounds lower="1" upper="1"/>
 </attribute>
 ```
@@ -101,7 +101,7 @@ points at, so resolving by name loses nothing there.
    both, without a diagnostic. This is how same-named XMI classes behave today. It does not occur
    in either example: the 203 enumeration names of the real-world example are all different.
 3. **A value is scoped by its enumeration.** Same as TSV rule 3. The real-world example relies on
-   it: 103 of its value names occur in more than one enumeration, and `sonstige` occurs in 120.
+   it: 103 of its value names occur in more than one enumeration, and one of them occurs in 120.
    The initial example has one enumeration and does not show it.
 4. **A literal name repeated within one enumeration is one value.** Same as TSV rule 4. It does not
    occur in either example.
@@ -113,7 +113,7 @@ points at, so resolving by name loses nothing there.
 ### Completeness
 
 6. **Enumeration without values.** Accepted and reported as a warning, as in TSV rule 7.
-   `Enumeration1` in the real-world example is the one instance.
+   The real-world example has one.
 7. **An enumeration nothing refers to is still read.** It is translated whether or not an attribute
    is typed by it. This covers 8 enumerations in the real-world example.
 8. **A type name that matches no enumeration is treated as a class**, as it is today and as in TSV
@@ -139,9 +139,8 @@ points at, so resolving by name loses nothing there.
     example.
 13. **Enumerations take no part in generalization.** A generalization whose parent or child is an
     enumeration is rejected under rule 5; the class or enumeration at the other end is kept. The
-    real-world example has 7, each a class stereotyped `XSDsimpleType` specialising an enumeration,
-    such as `TLinksRechts` under `ENUMLinksRechts`. Specialising an enumeration is left to a later
-    iteration.
+    real-world example has 7, each a class stereotyped `XSDsimpleType` specialising an enumeration.
+    Specialising an enumeration is left to a later iteration.
 14. **An association ending at an enumeration is not read here.** How associations are read is
     specified in [`xmi-associations.md`](xmi-associations.md). One thing is fixed here: an
     association ending at an enumeration gives an attribute typed by that enumeration. The initial
@@ -154,8 +153,8 @@ points at, so resolving by name loses nothing there.
 ## The IRI of a value
 
 The real-world example is the reason for this section. 223 of its 1619 value names are not plain
-identifiers, and a name such as `Hp 0` or `PZB/LZB` written into an IRI as it stands gives an IRI
-that is invalid or misleading. Class, attribute and enumeration names in that file are all plain
+identifiers: they have spaces, slashes and brackets in them. A name such as `Level 0` or `AM/FM`
+written into an IRI as it stands gives an IRI that is invalid or misleading. Class, attribute and enumeration names in that file are all plain
 identifiers, so values are the one place it happens.
 
 16. **Unsafe characters in a value name become `_` in its IRI.** A character is kept when it is a
@@ -166,7 +165,7 @@ identifiers, so values are the one place it happens.
     model, and that name is its `rdfs:label`.
 18. **A curie is not altered.** A value given by a curie expands to exactly the IRI the modeller
     wrote.
-19. **Two values of one enumeration may not end up with the same IRI.** `Hp 0` and `Hp_0` in the
+19. **Two values of one enumeration may not end up with the same IRI.** `Level 0` and `Level_0` in the
     same enumeration would. The one read second is rejected. Values of different enumerations
     cannot clash, because the enumeration qualifies the IRI.
 20. **The rule belongs to the model, not to the XMI reader.** A value name read from the values
@@ -174,17 +173,18 @@ identifiers, so values are the one place it happens.
     [`tsv-enumerations.md`](tsv-enumerations.md) says so. Names of classes, attributes and
     enumerations are minted as written.
 
-With an ontology prefix that ends in `#`:
+With an ontology prefix that ends in `#`, for names made up to have the kinds of characters the
+value names of the real-world example have:
 
 | Name | IRI ends in | Label |
 |------|-------------|-------|
 | `Daily` | `PaymentSchedule/Daily` | `Daily` |
-| `Hp 0` | `ENUMFT_Hinweis_Funktion/Hp_0` | `Hp 0` |
-| `Sh 2/Sh 0` | `ENUMFT_Hinweis_Funktion/Sh_2_Sh_0` | `Sh 2/Sh 0` |
-| `PZB/LZB` | `ENUMNID_STM/PZB_LZB` | `PZB/LZB` |
-| `Präzisionshalt hochpräzise` | `ENUMDP_ATO/Präzisionshalt_hochpräzise` | `Präzisionshalt hochpräzise` |
-| `AE-E` | `ENUMDP_Typ_ESG/AE-E` | `AE-E` |
-| `12` | `ENUMFue_Schaltfall/12` | `12` |
+| `Level 0` | `Setting/Level_0` | `Level 0` |
+| `Mode 2/Mode 0` | `Setting/Mode_2_Mode_0` | `Mode 2/Mode 0` |
+| `AM/FM` | `Setting/AM_FM` | `AM/FM` |
+| `Größe ungefähr` | `Setting/Größe_ungefähr` | `Größe ungefähr` |
+| `Type-A` | `Setting/Type-A` | `Type-A` |
+| `12` | `Setting/12` | `12` |
 
 In the real-world example the characters replaced are the space (184 occurrences), `/` (6), `(`
 and `)` (3 each) and `+` (2). The hyphen (96), the full stop (3), umlauts and `ß` are kept. 130
@@ -277,7 +277,7 @@ Class: Renumeration
 ```
 
 For the real-world example the result is 203 enumeration classes and 1619 individuals, 9 of the
-classes with a comment, and 200 object properties named `Wert`, each ranging over an enumeration
+classes with a comment, and 200 object properties with the same name, each ranging over an enumeration
 class with exact cardinality 1. 130 of the individuals have an IRI that differs from their label
 under rule 16. The diagnostics that concern enumerations are one
 `EnumerationWithoutValues` warning and 7 `ClassifierKindConflict` errors. A run of the
@@ -321,8 +321,8 @@ Taken on 2026-11-24, on questions the first draft of this specification left ope
 3. **Value names that are not safe in an IRI** have their unsafe characters replaced by `_` in the
    IRI, and keep the name as given for the label (rules 16 to 20).
 4. **Definitions wrapped in JSON** are read as they stand, as class definitions are today. The 9
-   enumeration definitions of the real-world example read
-   `{"Documentation":"VNB: Versorgungsnetzbetreiber; NEA: Netzersatzaggregat"}`, a convention of
+   enumeration definitions of the real-world example have the form
+   `{"Documentation":"…"}`, a convention of
    that model which 136 of its classes share.
 5. **Same-named enumerations in different packages** are merged without a diagnostic (rule 2), as
    classes are. The real-world example has 30 class names that occur more than once and no such

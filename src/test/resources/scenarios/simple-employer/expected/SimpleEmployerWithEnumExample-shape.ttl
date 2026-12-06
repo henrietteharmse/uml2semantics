@@ -1,0 +1,84 @@
+PREFIX owl:           <http://www.w3.org/2002/07/owl#>
+PREFIX rdf:           <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:          <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX sh:            <http://www.w3.org/ns/shacl#>
+PREFIX uml2ont:       <https://uml2semantics.com/ontology/>
+PREFIX uml2ont-shape: <https://uml2semantics.com/ontology/shapes/>
+PREFIX xsd:           <http://www.w3.org/2001/XMLSchema#>
+
+uml2ont-shape:PersonShape
+        rdf:type        sh:NodeShape;
+        rdfs:label      "Person";
+        sh:property     [ sh:datatype  xsd:string;
+                          sh:maxCount  1;
+                          sh:minCount  1;
+                          sh:name      "surname";
+                          sh:path      <https://uml2semantics.com/ontology/Person#surname>
+                        ];
+        sh:property     [ sh:datatype  xsd:string;
+                          sh:maxCount  1;
+                          sh:minCount  1;
+                          sh:name      "name";
+                          sh:path      <https://uml2semantics.com/ontology/Person#name>
+                        ];
+        sh:property     [ sh:datatype  xsd:dateTime;
+                          sh:maxCount  1;
+                          sh:minCount  1;
+                          sh:name      "dateOfBirth";
+                          sh:path      <https://uml2semantics.com/ontology/Person#dateOfBirth>
+                        ];
+        sh:targetClass  uml2ont:Employer , uml2ont:Employee , uml2ont:Person .
+
+uml2ont-shape:EmployeeShape
+        rdf:type        sh:NodeShape;
+        rdfs:label      "Employee";
+        sh:property     [ sh:class     uml2ont:Renumeration;
+                          sh:maxCount  1;
+                          sh:minCount  1;
+                          sh:name      "renumeration";
+                          sh:path      <https://uml2semantics.com/ontology/Employee#renumeration>
+                        ];
+        sh:property     [ sh:class     uml2ont:Employer;
+                          sh:maxCount  1;
+                          sh:minCount  1;
+                          sh:name      "isEmployedBy";
+                          sh:path      <https://uml2semantics.com/ontology/Employee#isEmployedBy>
+                        ];
+        sh:targetClass  uml2ont:Employee .
+
+uml2ont-shape:RenumerationShape
+        rdf:type        sh:NodeShape;
+        rdfs:label      "Renumeration";
+        sh:property     [ sh:in        ( <https://uml2semantics.com/ontology/PaymentSchedule#Daily> <https://uml2semantics.com/ontology/PaymentSchedule#Monthly> <https://uml2semantics.com/ontology/PaymentSchedule#Weekly> );
+                          sh:maxCount  1;
+                          sh:minCount  1;
+                          sh:name      "paymentSchedule";
+                          sh:path      <https://uml2semantics.com/ontology/Renumeration#paymentSchedule>
+                        ];
+        sh:targetClass  uml2ont:Renumeration .
+
+[ rdf:type        sh:NodeShape;
+  sh:targetClass  uml2ont:Renumeration , uml2ont:Person , uml2ont:PaymentSchedule;
+  sh:xone         ( [ sh:class  uml2ont:PaymentSchedule ]
+                    [ sh:class  uml2ont:Person ]
+                    [ sh:class  uml2ont:Renumeration ]
+                  )
+] .
+
+uml2ont-shape:PaymentScheduleShape
+        rdf:type        sh:NodeShape;
+        rdfs:label      "PaymentSchedule";
+        sh:in           ( <https://uml2semantics.com/ontology/PaymentSchedule#Daily> <https://uml2semantics.com/ontology/PaymentSchedule#Monthly> <https://uml2semantics.com/ontology/PaymentSchedule#Weekly> );
+        sh:targetClass  uml2ont:PaymentSchedule .
+
+uml2ont-shape:EmployerShape
+        rdf:type        sh:NodeShape;
+        rdfs:label      "Employer";
+        sh:property     [ sh:class     uml2ont:Employee;
+                          sh:minCount  1;
+                          sh:name      "employs";
+                          sh:path      <https://uml2semantics.com/ontology/Employer#employs>
+                        ];
+        sh:targetClass  uml2ont:Employer .
+
+uml2ont:shapes  rdf:type  owl:Ontology .

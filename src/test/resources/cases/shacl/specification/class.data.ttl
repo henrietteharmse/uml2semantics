@@ -1,0 +1,21 @@
+# Adapted from the example in section 4.1.1 of "Shapes Constraint Language (SHACL)",
+# W3C Recommendation 20 July 2017, https://www.w3.org/TR/shacl/.
+# The example chooses its focus nodes with sh:targetNode. A diagram cannot name a node, so Bob
+# and Carol are typed as a Person here, as Alice already is. The address of Carol is not typed
+# as a PostalAddress.
+#
+# This file includes material copied from or derived from that document.
+# Copyright © 2017 W3C® (MIT, ERCIM, Keio, Beihang).
+
+@prefix ex:  <http://example.com/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:Alice a ex:Person .
+
+ex:Bob
+  a ex:Person ;
+  ex:address [ a ex:PostalAddress ; ex:city ex:Berlin ] .
+
+ex:Carol
+  a ex:Person ;
+  ex:address [ ex:city ex:Cairo ] .

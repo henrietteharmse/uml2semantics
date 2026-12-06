@@ -3,7 +3,7 @@ Prefix(rdfs:=<http://www.w3.org/2000/01/rdf-schema#>)
 
 Ontology(<https://uml2semantics.com/test/ontology>
 
-  # Run with --no-global-disjointness. The switch covers enumerations as well as classes, so no
+  # Run with --no-owl-global-disjointness. The switch covers enumerations as well as classes, so no
   # DisjointClasses axiom is written. Each enumeration's values are still declared different.
   Declaration(Class(:Person))
   AnnotationAssertion(rdfs:label :Person "Person")

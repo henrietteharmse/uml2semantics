@@ -1,0 +1,92 @@
+PREFIX emp:       <http://uml2semantics.org/examples/employer#>
+PREFIX emp-shape: <http://uml2semantics.org/examples/employer/shapes#>
+PREFIX owl:       <http://www.w3.org/2002/07/owl#>
+PREFIX rdf:       <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:      <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX sh:        <http://www.w3.org/ns/shacl#>
+PREFIX xsd:       <http://www.w3.org/2001/XMLSchema#>
+
+emp-shape:EmployerShape
+        rdf:type        sh:NodeShape;
+        rdfs:label      "Employer";
+        sh:property     [ sh:class     emp:Employee;
+                          sh:minCount  1;
+                          sh:name      "employes";
+                          sh:path      <http://uml2semantics.org/examples/employer#Employer/employes>
+                        ];
+        sh:targetClass  emp:Employer .
+
+emp-shape:PaymentScheduleShape
+        rdf:type        sh:NodeShape;
+        rdfs:comment    "Defines the frequency of payments";
+        rdfs:label      "PaymentSchedule";
+        sh:in           ( emp:Daily emp:Monthly <http://uml2semantics.org/examples/employer#PaymentSchedule/Weekly> );
+        sh:targetClass  emp:SalarySchedule .
+
+emp-shape:EmployeeShape
+        rdf:type        sh:NodeShape;
+        rdfs:label      "Employee";
+        sh:property     [ sh:class     emp:Renumeration;
+                          sh:maxCount  1;
+                          sh:minCount  1;
+                          sh:name      "renumeration";
+                          sh:path      <http://uml2semantics.org/examples/employer#Employee/renumeration>
+                        ];
+        sh:property     [ sh:class     emp:Employer;
+                          sh:maxCount  1;
+                          sh:minCount  1;
+                          sh:name      "employedBy";
+                          sh:path      <http://uml2semantics.org/examples/employer#Employee/employedBy>
+                        ];
+        sh:targetClass  emp:Employee .
+
+[ rdf:type        sh:NodeShape;
+  sh:targetClass  emp:SalarySchedule , emp:Renumeration , emp:Person;
+  sh:xone         ( [ sh:class  emp:Person ]
+                    [ sh:class  emp:Renumeration ]
+                    [ sh:class  emp:SalarySchedule ]
+                  )
+] .
+
+emp-shape:RenumerationShape
+        rdf:type        sh:NodeShape;
+        rdfs:label      "Renumeration";
+        sh:property     [ sh:datatype  xsd:decimal;
+                          sh:maxCount  1;
+                          sh:minCount  1;
+                          sh:name      "rate";
+                          sh:path      <http://uml2semantics.org/examples/employer#Renumeration/rate>
+                        ];
+        sh:property     [ sh:in        ( emp:Daily emp:Monthly <http://uml2semantics.org/examples/employer#PaymentSchedule/Weekly> );
+                          sh:maxCount  1;
+                          sh:minCount  1;
+                          sh:name      "paymentSchedule";
+                          sh:path      <http://uml2semantics.org/examples/employer#Renumeration/paymentSchedule>
+                        ];
+        sh:targetClass  emp:Renumeration .
+
+<http://uml2semantics.org/examples/employer/shapes>
+        rdf:type  owl:Ontology .
+
+emp-shape:PersonShape
+        rdf:type        sh:NodeShape;
+        rdfs:label      "Person";
+        sh:property     [ sh:datatype  xsd:string;
+                          sh:maxCount  1;
+                          sh:minCount  1;
+                          sh:name      "surname";
+                          sh:path      <http://uml2semantics.org/examples/employer#Person/surname>
+                        ];
+        sh:property     [ sh:datatype  xsd:string;
+                          sh:maxCount  1;
+                          sh:minCount  1;
+                          sh:name      "name";
+                          sh:path      <http://uml2semantics.org/examples/employer#Person/name>
+                        ];
+        sh:property     [ sh:datatype  xsd:dateTime;
+                          sh:maxCount  1;
+                          sh:minCount  1;
+                          sh:name      "dateOfBirth";
+                          sh:path      <http://uml2semantics.org/examples/employer#Person/dateOfBirth>
+                        ];
+        sh:targetClass  emp:Employer , emp:Employee , emp:Person .

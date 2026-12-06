@@ -1,0 +1,8 @@
+# Eve is an Employee, and so checked as a Person and as a Worker. She has neither a name nor a
+# trade. Pat is both a Person and a Worker, which nothing forbids here, and has both.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:Eve a ex:Employee .
+ex:Pat a ex:Person , ex:Worker ; ex:name "Pat" ; ex:trade "Joiner" .

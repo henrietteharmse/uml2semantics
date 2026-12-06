@@ -1,0 +1,15 @@
+# Adapted from the example in section 4.8.3 of "Shapes Constraint Language (SHACL)",
+# W3C Recommendation 20 July 2017, https://www.w3.org/TR/shacl/.
+# The example chooses its focus node with sh:targetNode. A diagram cannot name a node, so the
+# rainbow pony is typed as a Pony here. It conforms, as it does in the specification. The storm
+# pony is not in the example. It was added so that the case also has a colour that is reported.
+#
+# This file includes material copied from or derived from that document.
+# Copyright © 2017 W3C® (MIT, ERCIM, Keio, Beihang).
+
+@prefix ex:  <http://example.com/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:RainbowPony a ex:Pony ; ex:color ex:Pink .
+
+ex:StormPony a ex:Pony ; ex:color ex:Grey .

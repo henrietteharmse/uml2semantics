@@ -1,0 +1,3 @@
+Class	Curie	Name	ClassEnumOrPrimitiveType	MinMultiplicity	MaxMultiplicity	Definition
+Book	ex:title	title	xsd:string	1	1	The title of a book.
+Film	ex:title	title	rdf:langString	1	*	A title of a film, in some language.

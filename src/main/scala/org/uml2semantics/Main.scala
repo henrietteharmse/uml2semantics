@@ -45,11 +45,29 @@ val argParser =
         else failure(s"The file \"${o.get}\" does not exist.")
       )
       .text("A TSV file containing UML enumeration values"),
-    opt[Option[File]]('o', "ontology")
+    opt[String]('o', "output")
       .required()
-      .valueName("<owl-ontology-file>")
-      .action((a, c) => c.copy(owlOntologyFile = a))
-      .text("The OWL ontology file that will be written out."),
+      .valueName("<name>")
+      .validate(name =>
+        if (name.isEmpty || name.endsWith("/") || name.endsWith(File.separator))
+          failure(s"Invalid value '$name' for --output. It must name the files to write, e.g. out/employer.")
+        else success
+      )
+      .action((a, c) => c.copy(output = Some(a)))
+      .text("The name of the files that will be written out, without an extension. The OWL ontology is " +
+        "written to <name>.owl and the SHACL shapes graph to <name>-shape.ttl, so out/employer gives " +
+        "out/employer.owl and out/employer-shape.ttl."),
+    opt[Seq[String]]('g', "generate")
+      .valueName("<owl>,<shacl>")
+      .validate(values =>
+        values.find(value => Output.fromString(value).isEmpty) match
+          case Some(invalid) => failure(s"Invalid value '$invalid' for --generate. Valid values are " +
+            s"${Output.validValues.mkString(" and ")}.")
+          case None => success
+      )
+      .action((a, c) => c.copy(generate = a.flatMap(Output.fromString).toSet))
+      .text("What to write, separated by commas: owl for the ontology, shacl for the SHACL shapes graph. " +
+        "If not specified, both are written."),
     opt[String]('i', "ontologyIRI")
       .required()
       .withFallback(() => "https://uml2semantics.com/ontology")
@@ -65,17 +83,36 @@ val argParser =
       .valueName("<ontology-prefix>")
       .action((a, c) => c.copy(ontologyPrefix = a))
       .text("The prefix to use with your ontology, e.g.: ex:https://example.com/ontology/"),
+    opt[String]('s', "shapesPrefix")
+      .valueName("<shapes-prefix>")
+      .validate(prefix =>
+        if (isPrefix(prefix)) success
+        else failure(s"Invalid value '$prefix' for --shapesPrefix. It must be a name and an IRI with a " +
+          "colon between them, e.g.: ex-shape:https://example.com/ontology/shapes/")
+      )
+      .action((a, c) => c.copy(shapesPrefix = Some(a)))
+      .text("The prefix the shapes of the SHACL shapes graph are named under, e.g.: " +
+        "ex-shape:https://example.com/ontology/shapes/. The shapes graph takes its IRI from it. If not " +
+        "specified, it is made from the ontology prefix: -shape is added to the name and shapes to the " +
+        "IRI, so ex:https://example.com/ontology/ gives ex-shape:https://example.com/ontology/shapes/."),
     opt[Seq[String]]('x', "prefixes")
       .withFallback(() => PrefixNamespace.predefinedPrefixNamespacesAsStrings())
       .valueName("<prefixname:prefix>,<prefixname:prefix>...")
       .action((a, c) => c.copy(prefixes = a))
       .text("A list of all the prefixes used in the UML class representation separated by commas."),
-    opt[Unit]("no-global-disjointness")
-      .action((_, c) => c.copy(globalDisjointness = false))
-      .text("Disables the default behavior of making all classes that are not part of a generalization set " +
-        "mutually disjoint. Use this when the model is not meant to assume that classes denote disjoint " +
-        "sets at all; multiple inheritance alone does not need it, since classes that share a subclass " +
-        "are left out of the global axiom anyway."),
+    opt[Unit]("no-owl-global-disjointness")
+      .action((_, c) => c.copy(owlGlobalDisjointness = false))
+      .text("Disables, in the ontology, the default behavior of making all classes that are not part of a " +
+        "generalization set mutually disjoint. Use this when the model is not meant to assume that classes " +
+        "denote disjoint sets at all; multiple inheritance alone does not need it, since classes that share " +
+        "a subclass are left out of the global axiom anyway. It has no effect on the SHACL shapes graph, " +
+        "which has --no-shacl-global-disjointness."),
+    opt[Unit]("no-shacl-global-disjointness")
+      .action((_, c) => c.copy(shaclGlobalDisjointness = false))
+      .text("Disables, in the SHACL shapes graph, the default behavior of reporting a node that is an " +
+        "instance of two classes that are not part of a generalization set. Use this when the data may type " +
+        "a node by two unrelated classes of the model. It has no effect on the ontology, which has " +
+        "--no-owl-global-disjointness."),
     opt[Unit]("no-enumeration-values")
       .action((_, c) => c.copy(generateEnumerationValues = false))
       .text("Leaves the values of enumerations out of the ontology: an enumeration is still a class, but " +

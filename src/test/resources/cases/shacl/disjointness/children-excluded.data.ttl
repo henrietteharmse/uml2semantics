@@ -1,0 +1,8 @@
+# Eve is a Person and an Employee, which is what a child is for. Odd is a Person and a Company,
+# and is reported, for the node itself.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:Eve a ex:Person , ex:Employee .
+ex:Odd a ex:Person , ex:Company .

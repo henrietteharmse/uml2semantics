@@ -1,0 +1,35 @@
+# Rules 22, 4 and 8. The diagram has an enumeration Color and a class ColorShape. With the shapes
+# prefix made from the ontology prefix the shapes are named apart from the classes, so the shape
+# of Color does not take the IRI of the class ColorShape, and both shapes are written.
+
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
+
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:PonyShape a sh:NodeShape ;
+  sh:targetClass ex:Pony ;
+  rdfs:label "Pony" ;
+  sh:property [ sh:path ex:color ;
+                sh:name "color" ;
+                sh:in ( ex:Pink ex:Purple ) ] .
+
+ex-shape:ColorShape a sh:NodeShape ;
+  sh:targetClass ex:Color ;
+  rdfs:label "Color" ;
+  sh:in ( ex:Pink ex:Purple ) .
+
+ex-shape:ColorShapeShape a sh:NodeShape ;
+  sh:targetClass ex:ColorShape ;
+  rdfs:label "ColorShape" ;
+  rdfs:comment "The outline of a colour." .
+
+# Rule 32.
+[] a sh:NodeShape ;
+  sh:targetClass ex:Color , ex:ColorShape , ex:Pony ;
+  sh:xone ( [ sh:class ex:Color ] [ sh:class ex:ColorShape ] [ sh:class ex:Pony ] ) .

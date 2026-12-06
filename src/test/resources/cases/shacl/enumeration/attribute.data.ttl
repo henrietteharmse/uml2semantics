@@ -1,0 +1,10 @@
+# The first is paid weekly. The value is recognised by its IRI: the data graph does not say that
+# it is a PaymentSchedule, and does not have to. The second names a value the enumeration does
+# not have. The third has no payment schedule at all.
+
+@prefix ex:  <http://example.com/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:First  a ex:Renumeration ; <http://example.com/ns#Renumeration/paymentSchedule> <http://example.com/ns#PaymentSchedule/Weekly> .
+ex:Second a ex:Renumeration ; <http://example.com/ns#Renumeration/paymentSchedule> <http://example.com/ns#PaymentSchedule/Yearly> .
+ex:Third  a ex:Renumeration .

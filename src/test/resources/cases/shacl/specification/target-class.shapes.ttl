@@ -1,0 +1,25 @@
+# Rule 26 and section 2.1.3.2 of the SHACL specification: the shape of Person targets Person and
+# its child Doctor. The example has an empty shape. Person is given a mandatory name here, so that
+# being checked against the shape shows in the results.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+
+# Rule 1: the shapes graph names itself. The case is translated with -s ex:http://example.com/ns#,
+# so that the shapes have the IRIs of the example, and the shapes graph is named from it.
+<http://example.com/ns> a owl:Ontology .
+
+ex:PersonShape a sh:NodeShape ;
+  sh:targetClass ex:Person , ex:Doctor ;
+  rdfs:label "Person" ;
+  sh:property [ sh:path ex:name ;
+                sh:name "name" ;
+                sh:datatype xsd:string ;
+                sh:minCount 1 ] .
+
+ex:DoctorShape a sh:NodeShape ;
+  sh:targetClass ex:Doctor ;
+  rdfs:label "Doctor" .

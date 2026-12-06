@@ -1,0 +1,29 @@
+# Rule 14 and section 4.1.1 of the SHACL specification: an attribute typed by a class of the
+# diagram gets sh:class.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+
+# Rule 1: the shapes graph names itself. The case is translated with -s ex:http://example.com/ns#,
+# so that the shapes have the IRIs of the example, and the shapes graph is named from it.
+<http://example.com/ns> a owl:Ontology .
+
+ex:PersonShape a sh:NodeShape ;
+  sh:targetClass ex:Person ;
+  rdfs:label "Person" ;
+  sh:property [ sh:path ex:address ;
+                sh:name "address" ;
+                sh:class ex:PostalAddress ] .
+
+ex:PostalAddressShape a sh:NodeShape ;
+  sh:targetClass ex:PostalAddress ;
+  rdfs:label "PostalAddress" .
+
+# Rule 32, which the example of the specification does not have: Person and PostalAddress have
+# no parents, so no node is an instance of both.
+[] a sh:NodeShape ;
+  sh:targetClass ex:Person , ex:PostalAddress ;
+  sh:xone ( [ sh:class ex:Person ] [ sh:class ex:PostalAddress ] ) .

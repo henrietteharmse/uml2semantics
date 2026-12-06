@@ -1,0 +1,8 @@
+# Eve is an Employee, a Person and a Worker, which the diagram means her to be, and is not
+# reported. Odd is a Company and an Address, and is reported, for the node itself.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:Eve a ex:Employee , ex:Person , ex:Worker .
+ex:Odd a ex:Company , ex:Address .

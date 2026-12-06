@@ -1,0 +1,34 @@
+# The shape of section 1.4 of the SHACL specification, as far as a class diagram can say it:
+# at most one ssn, a string, and every worksFor a Company. The pattern of ssn, the node kind
+# of worksFor and the closing of the shape have nothing in a diagram to come from.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+
+# Rule 1: the shapes graph names itself. The case is translated with -s ex:http://example.com/ns#,
+# so that the shapes have the IRIs of the example, and the shapes graph is named from it.
+<http://example.com/ns> a owl:Ontology .
+
+ex:PersonShape a sh:NodeShape ;
+  sh:targetClass ex:Person ;
+  rdfs:label "Person" ;
+  sh:property [ sh:path ex:ssn ;
+                sh:name "ssn" ;
+                sh:datatype xsd:string ;
+                sh:maxCount 1 ] ;
+  sh:property [ sh:path ex:worksFor ;
+                sh:name "worksFor" ;
+                sh:class ex:Company ] .
+
+ex:CompanyShape a sh:NodeShape ;
+  sh:targetClass ex:Company ;
+  rdfs:label "Company" .
+
+# Rule 32, which the example of the specification does not have: Company and Person have no
+# parents, so no node is an instance of both.
+[] a sh:NodeShape ;
+  sh:targetClass ex:Company , ex:Person ;
+  sh:xone ( [ sh:class ex:Company ] [ sh:class ex:Person ] ) .

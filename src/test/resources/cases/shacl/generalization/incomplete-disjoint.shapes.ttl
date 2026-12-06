@@ -1,0 +1,32 @@
+# Rule 29: an incomplete and disjoint generalization set becomes one sh:not for every pair of
+# children, on the shape of its parent. A shape with two values for sh:class asks for an instance
+# of both, so its negation says that no node is both. Three children make three pairs.
+
+@prefix ex:       <http://example.com/ns#> .
+@prefix ex-shape: <http://example.com/ns/shapes#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
+
+# Rule 1: the shapes graph names itself.
+<http://example.com/ns/shapes> a owl:Ontology .
+
+ex-shape:PersonShape a sh:NodeShape ;
+  sh:targetClass ex:Person , ex:Employee , ex:Employer , ex:Volunteer ;
+  rdfs:label "Person" ;
+  sh:not [ sh:class ex:Employee , ex:Employer ] ;
+  sh:not [ sh:class ex:Employee , ex:Volunteer ] ;
+  sh:not [ sh:class ex:Employer , ex:Volunteer ] .
+
+ex-shape:EmployeeShape a sh:NodeShape ;
+  sh:targetClass ex:Employee ;
+  rdfs:label "Employee" .
+
+ex-shape:EmployerShape a sh:NodeShape ;
+  sh:targetClass ex:Employer ;
+  rdfs:label "Employer" .
+
+ex-shape:VolunteerShape a sh:NodeShape ;
+  sh:targetClass ex:Volunteer ;
+  rdfs:label "Volunteer" .

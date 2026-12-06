@@ -1,0 +1,8 @@
+# ex:Red is a Color and a Signal, as the diagram has it, and is not reported. ex:Small is a Size
+# and, wrongly, a Pony, and is reported, for the node itself.
+
+@prefix ex:   <http://example.com/ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:Red   a ex:Color , ex:Signal .
+ex:Small a ex:Size , ex:Pony .

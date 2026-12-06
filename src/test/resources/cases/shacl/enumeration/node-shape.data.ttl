@@ -1,0 +1,9 @@
+# A node that says it is a PaymentSchedule must be one of the values. The first is. The second
+# is not, and is reported for the node itself, without a path.
+
+@prefix ex:  <http://example.com/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<http://example.com/ns#PaymentSchedule/Daily> a ex:PaymentSchedule .
+
+ex:Yearly a ex:PaymentSchedule .
