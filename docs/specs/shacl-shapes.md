@@ -4,9 +4,9 @@
 are implemented, and with them every rule: the command line, a node shape for every class with a
 property shape for each of its attributes (rules 1 to 20), enumerations (rules 21 to 25), the
 hierarchy, the generalization sets and default disjointness (rules 26 to 32), and the expected
-shapes graphs of the scenarios with the documentation. Decisions 4 to 12 were confirmed on the
-dates they name, between 2026-12-03 and 2026-12-06. Decisions 1 to 3 are implemented as proposed
-and have not been confirmed. Nothing is [still open](#still-open).
+shapes graphs of the scenarios with the documentation. Every one of the
+[decisions](#decisions) was confirmed on the date it names, between 2026-12-03 and 2026-12-06.
+Nothing is [still open](#still-open).
 
 This document specifies what a second writer produces from the same model as the ontology: a
 [SHACL](https://www.w3.org/TR/shacl/) shapes graph.
@@ -627,19 +627,25 @@ One layer at a time, each with its cases:
 
 ## Decisions
 
-Proposed on 2026-11-28 with this document. A decision that names a date has been confirmed on
-that date. The others have not.
+Proposed on 2026-11-28 with this document. Each decision names the date on which it was
+confirmed.
 
-1. **A shape of its own, not the class as a shape.** SHACL also lets a class be its own shape
-   (§2.1.3.3), which needs no second IRI. It was not chosen because it says of an IRI that may be
-   someone else's, `schema:Person` for one, that it is a shape. The price is rule 8.
-2. **Property shapes are blank nodes.** That is how every example of the specification writes
-   them. An IRI for each would let others refer to a property shape or deactivate it (§2.1.6),
-   and would need one more rule for minting IRIs.
-3. **`sh:in` on the attribute, not a reference to the shape of the enumeration.** `sh:node`
-   pointing at the shape of rule 22 would write each list once. The list is repeated instead
-   because a result then names `sh:in` and the offending value, and because tools that build
-   forms read the choices from the property shape.
+1. **A shape of its own, not the class as a shape.** Decided on 2026-12-06, as proposed. SHACL
+   also lets a class be its own shape (§2.1.3.3), which needs no second IRI. It was not chosen
+   because it says of an IRI that may be someone else's, `schema:Person` for one, that it is a
+   shape, and because the class would carry its constraints beside its axioms wherever the
+   shapes graph and the ontology are loaded together. Decision 10 builds on this one: the shapes
+   prefix exists because shapes have IRIs of their own. The price is rule 8.
+2. **Property shapes are blank nodes.** Decided on 2026-12-06, as proposed. That is how every
+   example of the specification writes them. An IRI for each would let others refer to a
+   property shape or deactivate it (§2.1.6), and would need one more rule for minting IRIs and
+   more names that can clash under rule 8. IRIs can be added later without breaking anyone,
+   while taking them away again would break whoever refers to them.
+3. **`sh:in` on the attribute, not a reference to the shape of the enumeration.** Decided on
+   2026-12-06, as proposed. `sh:node` pointing at the shape of rule 22 would write each list
+   once. The list is repeated instead because a result then names `sh:in` and the offending
+   value, and because tools that build forms read the choices from the property shape. The
+   lists cannot drift apart, since both are written from the same enumeration.
 4. **The shapes carry the hierarchy as targets** (rule 26). Decided on 2026-12-03: an employee
    is validated against the shape of `Employee` and the shape of `Person` without help from the
    data graph. The first proposal left the hierarchy to the data graph, as SHACL intends, and a
